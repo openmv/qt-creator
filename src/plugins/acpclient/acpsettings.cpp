@@ -449,10 +449,14 @@ public:
         name.setValue(selectedAgent.name());
         iconUrl.setValue(selectedAgent.icon().value_or(QString()));
 
+        // OPENMV-DIFF //
+        // An agent may ship binaries for only some platforms (claude-acp has no
+        // Windows build) and an npx/uvx package for the rest. Only take the
+        // binary path when there is a binary for this host; otherwise fall
+        // through to npx/uvx instead of leaving dlwrapper with stale arguments.
+        // OPENMV-DIFF //
+        std::optional<Acp::Registry::binaryTarget> hostBinary;
         if (selectedAgent.distribution().binary()) {
-            const FilePath stubPath = (appInfo().libexec / "dlwrapper").withExecutableSuffix();
-            launchCommand.setValue(stubPath);
-
             const QMap<QPair<OsType, OsArch>, std::optional<Acp::Registry::binaryTarget>>
                 platformToBinary{
                     {qMakePair(OsTypeMac, OsArchArm64),
@@ -470,11 +474,15 @@ public:
                 };
             const auto it = platformToBinary.find(
                 qMakePair(HostOsInfo::hostOs(), HostOsInfo::hostArchitecture()));
-            if (it == platformToBinary.end() || !it.value().has_value()) {
-                qWarning() << "No suitable binary found for current platform";
-                return;
-            }
-            const auto binary = it.value().value();
+            if (it != platformToBinary.end())
+                hostBinary = it.value();
+        }
+
+        if (hostBinary) {
+            const FilePath stubPath = (appInfo().libexec / "dlwrapper").withExecutableSuffix();
+            launchCommand.setValue(stubPath);
+
+            const auto binary = *hostBinary;
 
             QStringList envChanges;
             const QMap<QString, QString> env = binary.env().value_or(QMap<QString, QString>{});
@@ -498,6 +506,8 @@ public:
             launchArguments.setValue(
                 selectedAgent.distribution().uvx()->package() + " "
                 + selectedAgent.distribution().uvx()->args().value_or(QStringList{}).join(" "));
+        } else {
+            qWarning() << "No suitable distribution found for current platform";
         }
     }
 
