@@ -926,7 +926,7 @@ private:
     }
 
     void updateFrameBufferSources(const QList<QPair<uint32_t, QString> > &sources);
-    void applyFrameBufferSource();
+    void applyFrameBufferSource(bool selectSource = false);
 
     OpenMVDatasetEditor *m_datasetEditor;
     OpenMVPluginFB *m_frameBuffer;

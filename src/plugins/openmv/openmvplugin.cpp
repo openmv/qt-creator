@@ -2412,12 +2412,12 @@ void OpenMVPlugin::extensionsInitialized()
         {
             if(!m_working)
             {
-                applyFrameBufferSource();
+                applyFrameBufferSource(true);
             }
             else
             {
                 deferLatest(QStringLiteral("fbEnable"), [this] {
-                    applyFrameBufferSource();
+                    applyFrameBufferSource(true);
                 });
             }
         }
@@ -4479,15 +4479,20 @@ QObject *OpenMVPlugin::remoteCommand(const QStringList &options, const QString &
     return Q_NULLPTR;
 }
 
-void OpenMVPlugin::applyFrameBufferSource()
+void OpenMVPlugin::applyFrameBufferSource(bool selectSource)
 {
     // Chip ids are 32-bit unsigned (GENX320 is 0xB0602003) and would read as
     // negative through toInt(), so the item data is kept as qlonglong.
     qlonglong source = m_frameBufferSource->currentData().toLongLong();
 
-    // Set the source before enabling so the first frames already come from
-    // the selected sensor. -1 = off, 0 = on with no source selection.
-    if(source > 0)
+    // The stream source is only sent when the user picks a sensor. Scripts
+    // choose their own source (CSI(stream=...)) and the firmware clears it on
+    // soft reset, so re-sending it on connect or run would race the script
+    // and override it - e.g. a script streaming a canvas with
+    // CSI(stream=False) would show the canvas and the sensor's frames in
+    // turn. Set the source before enabling so the first frames already come
+    // from the selected sensor. -1 = off, 0 = on with no source selection.
+    if(selectSource && (source > 0))
     {
         m_iodevice->setStreamSource(uint32_t(source));
     }
@@ -4503,7 +4508,8 @@ void OpenMVPlugin::updateFrameBufferSources(const QList<QPair<uint32_t, QString>
     // choice falls back to the last sensor) -- the -1/0/chip-id values live
     // in the items' data, not their indexes. This runs before m_connected is
     // set, so the change handler stays quiet and the connect flow's
-    // applyFrameBufferSource() sends the result once.
+    // applyFrameBufferSource() sends the on/off state once (the source itself
+    // is left to the running script until the user picks one).
     int previousIndex = (m_frameBufferSourceSavedIndex >= 0) ? m_frameBufferSourceSavedIndex : m_frameBufferSource->currentIndex();
     m_frameBufferSourceSavedIndex = -1;
 
@@ -4517,8 +4523,10 @@ void OpenMVPlugin::updateFrameBufferSources(const QList<QPair<uint32_t, QString>
     else if(sources.size() == 1)
     {
         // A single source is just the stream switch - "On" reads better
-        // than the sensor's name.
-        m_frameBufferSource->addItem(Tr::tr("On"), qlonglong(sources.first().first));
+        // than the sensor's name. It carries no chip id: with nothing to
+        // choose between, turning the stream on must not override the
+        // script's source (CSI(stream=False) streaming a canvas instead).
+        m_frameBufferSource->addItem(Tr::tr("On"), 0);
     }
     else
     {
