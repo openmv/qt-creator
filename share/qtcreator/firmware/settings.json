@@ -2054,6 +2054,11 @@
             "main" : false
         },
         {
+            "name" : "VL53L9CX",
+            "id" : "0x02080102",
+            "main" : false
+        },
+        {
             "name" : "SoftCSI",
             "id" : "0x50F7",
             "main" : false,
