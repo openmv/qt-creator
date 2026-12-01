@@ -215,6 +215,11 @@ Q_LOGGING_CATEGORY(coreLog, "qtc.core", QtWarningMsg)
 #include "dialogs/newdialog.h"
 #include "iwizardfactory.h"
 #include "documentmanager.h"
+// OPENMV-DIFF //
+#ifdef Q_OS_WIN
+#include "windowstitlebar.h"
+#endif
+// OPENMV-DIFF //
 
 #include <utils/hostosinfo.h>
 
@@ -1808,7 +1813,13 @@ void ICorePrivate::registerDefaultContainers()
     // OPENMV-DIFF //
     // if (!HostOsInfo::isMacHost()) // System menu bar on Mac
     //     m_mainwindow->setMenuBar(menubar->menuBar());
+#ifdef Q_OS_WIN
+    // m_mainwindow->setMenuBar(menubar->menuBar());
+    // The menus share the title bar, as in VS Code (setMenuWidget would delete a set menu bar).
+    m_mainwindow->setMenuWidget(new WindowsTitleBar(m_mainwindow, menubar->menuBar()));
+#else
     m_mainwindow->setMenuBar(menubar->menuBar());
+#endif
     if (HostOsInfo::isMacHost())
         menubar->menuBar()->hide();
     // OPENMV-DIFF //

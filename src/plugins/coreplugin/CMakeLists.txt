@@ -318,6 +318,7 @@ extend_qtc_plugin(Core
 extend_qtc_plugin(Core
   CONDITION WIN32
   SOURCES progressmanager/progressmanager_win.cpp
+    windowstitlebar.cpp windowstitlebar.h # OPENMV-DIFF
 )
 
 extend_qtc_plugin(Core
