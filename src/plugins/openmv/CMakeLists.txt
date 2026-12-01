@@ -4,6 +4,7 @@ add_qtc_plugin(OpenMV
   SOURCES
     openmvplugin.cpp openmvplugin.h openmvtr.h
     openmvaimode.cpp openmvaimode.h
+    openmvicons.cpp openmvicons.h
     openmvpluginconnect.cpp openmvpluginconnect.h
     views/openmvboardinfoview.cpp views/openmvboardinfoview.h
     views/openmvchannelrecorder.cpp views/openmvchannelrecorder.h

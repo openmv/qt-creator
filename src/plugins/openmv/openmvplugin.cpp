@@ -29,6 +29,7 @@
  */
 
 #include "openmvplugin.h"
+#include "openmvicons.h"
 
 #include "openmvaimode.h"
 #include <acpclient/acpclientapi.h>
@@ -2264,7 +2265,7 @@ void OpenMVPlugin::extensionsInitialized()
     ///////////////////////////////////////////////////////////////////////////
 
     m_connectCommand =
-        Core::ActionManager::registerAction(m_connectAction = new QAction(QIcon(QStringLiteral(CONNECT_PATH)),
+        Core::ActionManager::registerAction(m_connectAction = new QAction(Icons::connect(false, false),
         Tr::tr("Connect"), this), Utils::Id("OpenMV.Connect"));
     m_connectCommand->setDefaultKeySequence(QStringLiteral("Ctrl+E"));
     m_connectAction->setEnabled(true);
@@ -2278,7 +2279,7 @@ void OpenMVPlugin::extensionsInitialized()
     });
 
     m_disconnectCommand =
-        Core::ActionManager::registerAction(m_disconnectAction = new QAction(QIcon(QStringLiteral(DISCONNECT_PATH)),
+        Core::ActionManager::registerAction(m_disconnectAction = new QAction(Icons::disconnect(),
         Tr::tr("Disconnect"), this), Utils::Id("OpenMV.Disconnect"));
     m_disconnectCommand->setDefaultKeySequence(QStringLiteral("Ctrl+E"));
     m_disconnectAction->setEnabled(false);
@@ -2297,7 +2298,7 @@ void OpenMVPlugin::extensionsInitialized()
     });
 
     m_startCommand =
-        Core::ActionManager::registerAction(m_startAction = new QAction(QIcon(QStringLiteral(START_PATH)),
+        Core::ActionManager::registerAction(m_startAction = new QAction(Icons::run(),
         Tr::tr("Start (run script)"), this), Utils::Id("OpenMV.Start"));
     m_startCommand->setDefaultKeySequence(QStringLiteral("Ctrl+R"));
     m_startAction->setEnabled(false);
@@ -2318,12 +2319,30 @@ void OpenMVPlugin::extensionsInitialized()
     });
 
     m_stopCommand =
-        Core::ActionManager::registerAction(m_stopAction = new QAction(QIcon(QStringLiteral(STOP_PATH)),
+        Core::ActionManager::registerAction(m_stopAction = new QAction(Icons::stop(),
         Tr::tr("Stop (halt script)"), this), Utils::Id("OpenMV.Stop"));
     m_stopCommand->setDefaultKeySequence(QStringLiteral("Ctrl+R"));
     m_stopAction->setEnabled(false);
     m_stopAction->setVisible(false);
     connect(m_stopAction, &QAction::triggered, this, &OpenMVPlugin::stopClicked);
+
+    // While a script runs (the stop button is showing), the stop button glows with a heartbeat.
+    QTimer *heartbeatTimer = new QTimer(this);
+    heartbeatTimer->setInterval(Icons::kFramePeriodMs);
+    connect(heartbeatTimer, &QTimer::timeout, this, [this, frames = Icons::stopHeartbeat(), frame = 0]() mutable {
+        frame = (frame + 1) % frames.size();
+        // The buttons show the command's proxy action, which copies the icon only once.
+        m_stopCommand->action()->setIcon(frames.at(frame));
+    });
+    connect(m_stopAction, &QAction::changed, this, [this, heartbeatTimer, still = Icons::stop()] {
+        const bool beating = m_stopAction->isVisible() && m_stopAction->isEnabled();
+        if(beating && (!heartbeatTimer->isActive())) {
+            heartbeatTimer->start();
+        } else if((!beating) && heartbeatTimer->isActive()) {
+            heartbeatTimer->stop();
+            m_stopCommand->action()->setIcon(still);
+        }
+    });
     connect(m_iodevice, &OpenMVPluginIO::scriptRunning, this, [this] (bool running) {
 
         if(m_connected)
@@ -3510,21 +3529,11 @@ void OpenMVPlugin::extensionsInitialized()
 
 void OpenMVPlugin::updateConnectIcon()
 {
-    bool dark = Utils::creatorTheme()->flag(Utils::Theme::DarkUserInterface);
-
-    if(!m_boardPresent) {
-        if(!m_availableWifiPorts.isEmpty()) {
-            m_connectCommand->action()->setIcon(QIcon(dark ? QStringLiteral(CONNECT_WIFI_DARK_PATH) : QStringLiteral(CONNECT_WIFI_LIGHT_PATH)));
-        } else {
-            m_connectCommand->action()->setIcon(QIcon(QStringLiteral(CONNECT_PATH)));
-        }
-    } else {
-        if(!m_availableWifiPorts.isEmpty()) {
-            m_connectCommand->action()->setIcon(QIcon(dark ? QStringLiteral(CONNECT_USB_WIFI_DARK_PATH) : QStringLiteral(CONNECT_USB_WIFI_LIGHT_PATH)));
-        } else {
-            m_connectCommand->action()->setIcon(QIcon(dark ? QStringLiteral(CONNECT_USB_DARK_PATH) : QStringLiteral(CONNECT_USB_LIGHT_PATH)));
-        }
-    }
+    // Connect, badged with the transports a camera is available on (the "wifi" ports are
+    // really any IP connection). Built once: the device poll calls this every scan.
+    static const QIcon icons[4] = {Icons::connect(false, false), Icons::connect(false, true),
+                                   Icons::connect(true, false), Icons::connect(true, true)};
+    m_connectCommand->action()->setIcon(icons[(m_boardPresent ? 2 : 0) + (m_availableWifiPorts.isEmpty() ? 0 : 1)]);
 }
 
 bool OpenMVPlugin::delayedInitialize()

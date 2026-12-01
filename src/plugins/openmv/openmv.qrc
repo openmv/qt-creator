@@ -4,21 +4,8 @@
         <file>images/splash-light-large.png</file>
         <file>images/splash-dark-small.png</file>
         <file>images/splash-dark-large.png</file>
-        <file>images/connect.png</file>
-        <file>images/connect-usb-dark.png</file>
-        <file>images/connect-wifi-dark.png</file>
-        <file>images/connect-usb-wifi-dark.png</file>
-        <file>images/connect-usb-wifi-dark.xcf</file>
-        <file>images/connect-usb-light.png</file>
-        <file>images/connect-wifi-light.png</file>
-        <file>images/connect-usb-wifi-light.png</file>
-        <file>images/connect-usb-wifi-light.xcf</file>
-        <file>images/disconnect.png</file>
         <file>images/settingscategory_openmv.png</file>
         <file>images/settingscategory_openmv@2x.png</file>
-        <file>../projectexplorer/images/run.png</file>
-        <file>../projectexplorer/images/run@2x.png</file>
-        <file>images/application-exit.png</file>
         <file>images/filesave.png</file>
         <file>images/filesave@2x.png</file>
         <file>images/editcopy.png</file>
