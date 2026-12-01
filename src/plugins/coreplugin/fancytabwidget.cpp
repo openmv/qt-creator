@@ -22,6 +22,9 @@
 #include <QStatusBar>
 #include <QStyleFactory>
 #include <QStyleOption>
+// OPENMV-DIFF //
+#include <QToolBar>
+// OPENMV-DIFF //
 #include <QToolTip>
 #include <QVBoxLayout>
 
@@ -572,6 +575,16 @@ signals:
 // FancyTabWidget
 //////
 
+// OPENMV-DIFF //
+#ifndef Q_OS_MAC
+static QString scrollBarThumbColor(int alpha)
+{
+    const QColor c = Utils::creatorTheme()->color(Utils::Theme::TextColorNormal);
+    return QString(QStringLiteral("rgba(%1,%2,%3,%4)")).arg(c.red()).arg(c.green()).arg(c.blue()).arg(alpha);
+}
+#endif
+// OPENMV-DIFF //
+
 FancyTabWidget::FancyTabWidget(QWidget *parent)
     : QWidget(parent)
 {
@@ -768,9 +781,13 @@ FancyTabWidget::FancyTabWidget(QWidget *parent)
     "QScrollBar::up-arrow:pressed,QScrollBar::right-arrow:pressed,QScrollBar::down-arrow:pressed,QScrollBar::left-arrow:pressed,QScrollBar::handle:pressed{background-color:%4;}"
     )).
     arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorDark).name(QColor::HexArgb)).
-    arg(Utils::creatorTheme()->color(Utils::Theme::SplitterColor).name(QColor::HexArgb)).
-    arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorHover).name(QColor::HexArgb)).
-    arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorNormal).name(QColor::HexArgb)).
+    // OPENMV-DIFF //
+    // arg(Utils::creatorTheme()->color(Utils::Theme::SplitterColor).name(QColor::HexArgb)).
+    // arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorHover).name(QColor::HexArgb)).
+    // arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorNormal).name(QColor::HexArgb)).
+    // A translucent text-colored thumb, as VS Code has, so it shows on light and dark themes.
+    arg(scrollBarThumbColor(64), scrollBarThumbColor(96), scrollBarThumbColor(128)).
+    // OPENMV-DIFF //
     arg(Utils::creatorTheme()->flag(Utils::Theme::DarkUserInterface) ? QStringLiteral("dark") : QStringLiteral("light"));
 #endif
 
@@ -854,7 +871,22 @@ void FancyTabWidget::paintEvent(QPaintEvent *event)
         if (creatorTheme()->flag(Theme::FlatToolBars)) {
             painter.fillRect(rect, StyleHelper::baseColor());
             painter.setPen(StyleHelper::toolBarBorderColor());
-            painter.drawLine(boderRect.topRight(), boderRect.bottomRight());
+            // OPENMV-DIFF //
+            // painter.drawLine(boderRect.topRight(), boderRect.bottomRight());
+            // When the mode's content starts with a toolbar strip, the edge starts at the strip's
+            // bottom border so the strip reads as one header across the window (as in VS Code).
+            int stripBottom = 0;
+            const int x = QStyle::visualRect(layoutDirection(), this->rect(),
+                                             QRect(rect.right() + 1, 0, 1, 1)).x();
+            for (QWidget *w = childAt(x, 0); w && w != this; w = w->parentWidget()) {
+                if (dynamic_cast<StyledBar *>(w) || qobject_cast<QToolBar *>(w)) {
+                    if (w->mapTo(this, QPoint(0, 0)).y() == 0)
+                        stripBottom = w->height() - 1;
+                    break;
+                }
+            }
+            painter.drawLine(boderRect.topRight() + QPointF(0, stripBottom), boderRect.bottomRight());
+            // OPENMV-DIFF //
         } else {
             StyleHelper::verticalGradient(&painter, rect, rect);
             painter.setPen(StyleHelper::borderColor());

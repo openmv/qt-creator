@@ -35,6 +35,8 @@
 #include <QStatusBar>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QTabBar> // OPENMV-DIFF
+#include <QTabWidget> // OPENMV-DIFF
 #include <QToolBar>
 #include <QToolButton>
 
@@ -119,6 +121,15 @@ static bool isDarkFusionStyle(const QStyle *style)
     return creatorTheme()->colorScheme() == Qt::ColorScheme::Dark
             && strcmp(style->metaObject()->className(), "QFusionStyle") == 0;
 }
+
+// OPENMV-DIFF //
+// The flat VS Code-like dialog controls (tabs, tab pages, buttons, headers, frames) apply to
+// both the dark and the light themes.
+static bool isFusionStyle(const QStyle *style)
+{
+    return strcmp(style->metaObject()->className(), "QFusionStyle") == 0;
+}
+// OPENMV-DIFF //
 
 class ManhattanStylePrivate
 {
@@ -537,10 +548,43 @@ static void drawPrimitiveTweakedForDarkTheme(QStyle::PrimitiveElement element,
     switch (element) {
     case QStyle::PE_Frame: {
         const QRectF frameRectF = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
-        painter->setPen(framePen);
+        // OPENMV-DIFF //
+        // painter->setPen(framePen);
+        // List and tree frames are dividers, as in VS Code; focus still shows the accent.
+        painter->setPen(hasFocus ? framePen : QPen(creatorColor(Theme::SplitterColor), 1));
+        // OPENMV-DIFF //
         painter->drawRect(frameRectF);
         break;
     }
+    // OPENMV-DIFF //
+    // Tab pages are the window color with a divider-colored border (see CE_TabBarTabShape).
+    case QStyle::PE_FrameTabWidget: {
+        painter->setRenderHint(QPainter::Antialiasing, false);
+        painter->fillRect(option->rect, option->palette.window());
+        painter->setPen(creatorColor(Theme::SplitterColor));
+        painter->drawRect(option->rect.adjusted(0, 0, -1, -1));
+        break;
+    }
+    // Push buttons and closed combo boxes are flat, as in VS Code, instead of Fusion's bevel.
+    case QStyle::PE_PanelButtonCommand: {
+        const bool hovered = isEnabled && (option->state & QStyle::State_MouseOver);
+        const bool pressed = isEnabled && (isSunken || isChecked);
+        const bool dark = creatorTheme()->colorScheme() == Qt::ColorScheme::Dark;
+        const QColor button = option->palette.color(QPalette::Button);
+        QColor fill = button;
+        if (pressed)
+            fill = fill.darker(dark ? 115 : 112);
+        else if (hovered)
+            fill = dark ? fill.lighter(120) : fill.darker(105);
+        QColor border = hasFocus ? hlColor : (dark ? button.lighter(135) : button.darker(118));
+        if (!isEnabled)
+            painter->setOpacity(0.5);
+        painter->setPen(QPen(border, 1));
+        painter->setBrush(fill);
+        painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), 2, 2);
+        break;
+    }
+    // OPENMV-DIFF //
     case QStyle::PE_FrameLineEdit: {
         const bool isComboBox = widget && widget->inherits("QComboBox");
         const QRectF frameRectF =
@@ -739,7 +783,7 @@ void ManhattanStyle::drawPrimitive(PrimitiveElement element, const QStyleOption 
         painter->restore();
     } else {
         const bool tweakDarkTheme =
-                (element == PE_Frame
+                ((element == PE_Frame
                  // OPENMV-DIFF //
                  // || element == PE_FrameLineEdit
                  // OPENMV-DIFF //
@@ -748,7 +792,14 @@ void ManhattanStyle::drawPrimitive(PrimitiveElement element, const QStyleOption 
                  || element == PE_IndicatorCheckBox
                  || element == PE_IndicatorTabClose
                  || (element == PE_PanelButtonTool && (option->state & State_On)))
-                && isDarkFusionStyle(baseStyle());
+                // OPENMV-DIFF //
+                // && isDarkFusionStyle(baseStyle());
+                && isDarkFusionStyle(baseStyle()))
+                || ((element == PE_Frame
+                     || element == PE_FrameTabWidget
+                     || element == PE_PanelButtonCommand)
+                    && isFusionStyle(baseStyle()));
+                // OPENMV-DIFF //
         if (tweakDarkTheme)
             drawPrimitiveTweakedForDarkTheme(element, option, painter, widget);
         else
@@ -1028,6 +1079,60 @@ void ManhattanStyle::drawControl(
             return;
         }
     }
+    // Flat dialog tabs (QTabWidget, e.g. the Preferences pages), as in VS Code:
+    // the selected tab opens into a page drawn in the window color (see PE_FrameTabWidget),
+    // the others sit back in the darker panel color. Fusion would derive a much lighter gray
+    // from the button color for both.
+    if (element == CE_TabBarTabShape && isFusionStyle(baseStyle())) {
+        const auto tab = qstyleoption_cast<const QStyleOptionTab *>(option);
+        const auto tabBar = qobject_cast<const QTabBar *>(widget);
+        if (tab && tabBar && !tabBar->documentMode()
+            && qobject_cast<const QTabWidget *>(tabBar->parentWidget())
+            && (tab->shape == QTabBar::RoundedNorth || tab->shape == QTabBar::TriangularNorth)) {
+            const bool selected = tab->state & State_Selected;
+            const int overlap = proxy()->pixelMetric(PM_TabBarBaseOverlap, option, widget);
+            // Unselected tabs leave the page's top border (in the overlap) showing.
+            const QRect r = selected ? option->rect : option->rect.adjusted(0, 0, 0, -overlap);
+            painter->save();
+            const bool dark = creatorTheme()->colorScheme() == Qt::ColorScheme::Dark;
+            painter->fillRect(r, selected ? option->palette.window().color()
+                                 : dark   ? creatorColor(Theme::BackgroundColorDark)
+                                          : option->palette.window().color().darker(104));
+            if (!selected && (tab->state & State_MouseOver))
+                painter->fillRect(r, creatorColor(Theme::BackgroundColorHover));
+            painter->setPen(creatorColor(Theme::SplitterColor));
+            painter->drawLine(r.topLeft(), r.topRight());
+            painter->drawLine(r.topLeft(), r.bottomLeft());
+            // Neighbors share one line: only the last tab draws its right side.
+            if (tab->position == QStyleOptionTab::End || tab->position == QStyleOptionTab::OnlyOneTab)
+                painter->drawLine(r.topRight(), r.bottomRight());
+            painter->restore();
+            return;
+        }
+    }
+    // Flat table and tree headers, as in VS Code, instead of Fusion's bevel.
+    if ((element == CE_HeaderSection || element == CE_HeaderEmptyArea)
+        && isFusionStyle(baseStyle())) {
+        const QRect r = option->rect;
+        painter->save();
+        painter->fillRect(r, option->palette.window());
+        if (element == CE_HeaderSection && (option->state & State_MouseOver)
+            && (option->state & State_Enabled))
+            painter->fillRect(r, creatorColor(Theme::BackgroundColorHover));
+        painter->setPen(creatorColor(Theme::SplitterColor));
+        const auto header = qstyleoption_cast<const QStyleOptionHeader *>(option);
+        if (!header || header->orientation == Qt::Horizontal) {
+            painter->drawLine(r.bottomLeft(), r.bottomRight());
+            if (element == CE_HeaderSection)
+                painter->drawLine(r.topRight(), r.bottomRight());
+        } else {
+            painter->drawLine(r.topRight(), r.bottomRight());
+            if (element == CE_HeaderSection)
+                painter->drawLine(r.bottomLeft(), r.bottomRight());
+        }
+        painter->restore();
+        return;
+    }
     // OPENMV-DIFF //
     if (!panelWidget(widget) && !qobject_cast<const QMenu *>(widget)) {
         // Workaround for QTBUG-136215
@@ -1206,8 +1311,13 @@ void ManhattanStyle::drawControl(
 
     case CE_SizeGrip: {
             painter->save();
-            QColor dark = Qt::white;
-            dark.setAlphaF(0.1f);
+            // OPENMV-DIFF //
+            // QColor dark = Qt::white;
+            // dark.setAlphaF(0.1f);
+            // White is invisible on light themes; use the text color.
+            QColor dark = creatorColor(Theme::TextColorNormal);
+            dark.setAlphaF(0.25f);
+            // OPENMV-DIFF //
             int x, y, w, h;
             option->rect.getRect(&x, &y, &w, &h);
             int sw = qMin(h, w);
@@ -1243,11 +1353,13 @@ void ManhattanStyle::drawControl(
             else
                 StyleHelper::menuGradient(painter, option->rect, option->rect);
 
-            painter->save();
-            painter->setPen(StyleHelper::toolBarBorderColor());
-            painter->drawLine(option->rect.bottomLeft() + QPointF(0.5, 0.5),
-                              option->rect.bottomRight() + QPointF(0.5, 0.5));
-            painter->restore();
+            // OPENMV-DIFF // The menu bar flows into the title bar and toolbar, as in VS Code.
+            // painter->save();
+            // painter->setPen(StyleHelper::toolBarBorderColor());
+            // painter->drawLine(option->rect.bottomLeft() + QPointF(0.5, 0.5),
+            //                   option->rect.bottomRight() + QPointF(0.5, 0.5));
+            // painter->restore();
+            // OPENMV-DIFF //
         }
         break;
 
@@ -1388,7 +1500,10 @@ void ManhattanStyle::drawComplexControl(ComplexControl control, const QStyleOpti
                 tool.state = mflags;
                 tool.rect = menuarea.adjusted(1, 1, -1, -1);
                 if (mflags & (State_Sunken | State_On | State_Raised)) {
-                    painter->setPen(Qt::gray);
+                    // OPENMV-DIFF //
+                    // painter->setPen(Qt::gray);
+                    painter->setPen(creatorColor(Theme::FancyToolBarSeparatorColor));
+                    // OPENMV-DIFF //
                     const QRectF lineRect = QRectF(tool.rect).adjusted(-0.5, 2.5, 0, -2.5);
                     painter->drawLine(lineRect.topLeft(), lineRect.bottomLeft());
                     if (mflags & (State_Sunken)) {

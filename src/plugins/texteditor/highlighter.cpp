@@ -37,7 +37,12 @@ TextStyle categoryForTextStyle(int style)
     case KSyntaxHighlighting::Theme::Keyword: return C_KEYWORD;
     case KSyntaxHighlighting::Theme::Function: return C_FUNCTION;
     case KSyntaxHighlighting::Theme::Variable: return C_LOCAL;
-    case KSyntaxHighlighting::Theme::ControlFlow: return C_KEYWORD;
+    // OPENMV-DIFF //
+    // Color flow control (if/for/return) like import/from rather than like
+    // def/class, as VS Code does.
+    // case KSyntaxHighlighting::Theme::ControlFlow: return C_KEYWORD;
+    case KSyntaxHighlighting::Theme::ControlFlow: return C_PREPROCESSOR;
+    // OPENMV-DIFF //
     case KSyntaxHighlighting::Theme::Operator: return C_OPERATOR;
     case KSyntaxHighlighting::Theme::BuiltIn: return C_PRIMITIVE_TYPE;
     case KSyntaxHighlighting::Theme::Extension: return C_GLOBAL;
@@ -74,7 +79,7 @@ TextStyle categoryForTextStyle(int style)
     // OPENMV-DIFF //
     case KSyntaxHighlighting::Theme::OpenMVModules: return C_TYPE;
     case KSyntaxHighlighting::Theme::OpenMVClasses: return C_TYPE;
-    case KSyntaxHighlighting::Theme::OpenMVDatas: return C_FUNCTION;
+    case KSyntaxHighlighting::Theme::OpenMVDatas: return C_ENUMERATION; // constants, e.g. sensor.RGB565
     case KSyntaxHighlighting::Theme::OpenMVFunctions: return C_FUNCTION;
     case KSyntaxHighlighting::Theme::OpenMVMethods: return C_FUNCTION;
     case KSyntaxHighlighting::Theme::OpenMVArguments: return C_LABEL;

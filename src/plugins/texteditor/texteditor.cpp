@@ -7047,10 +7047,18 @@ void TextEditorWidgetPrivate::paintRevisionMarker(QPainter &painter,
     if (m_revisionsVisible && data.block.revision() != data.documentLayout->lastSaveRevision) {
         painter.save();
         painter.setRenderHint(QPainter::Antialiasing, false);
+        // OPENMV-DIFF //
+        // if (data.block.revision() < 0)
+        //     painter.setPen(QPen(Qt::darkGreen, 2));
+        // else
+        //     painter.setPen(QPen(Qt::red, 2));
+        // Saved changes in the theme's success green, unsaved ones in its accent
+        // blue (VS Code's "modified" gutter color).
         if (data.block.revision() < 0)
-            painter.setPen(QPen(Qt::darkGreen, 2));
+            painter.setPen(QPen(creatorColor(Theme::Token_Notification_Success_Default), 2));
         else
-            painter.setPen(QPen(Qt::red, 2));
+            painter.setPen(QPen(creatorColor(Theme::Token_Accent_Default), 2));
+        // OPENMV-DIFF //
         painter.drawLine(data.extraAreaWidth - 1, int(blockBoundingRect.top()),
                          data.extraAreaWidth - 1, int(blockBoundingRect.bottom()) - 1);
         painter.restore();

@@ -316,7 +316,11 @@ AcpChatTab::AcpChatTab(QWidget *parent)
         m_authErrorLabel = new QLabel;
         m_authErrorLabel->setWordWrap(true);
         QPalette errorPal = m_authErrorLabel->palette();
-        errorPal.setColor(QPalette::WindowText, Qt::red);
+        // OPENMV-DIFF //
+        // errorPal.setColor(QPalette::WindowText, Qt::red);
+        errorPal.setColor(QPalette::WindowText,
+                          Utils::creatorColor(Utils::Theme::Token_Notification_Danger_Default));
+        // OPENMV-DIFF //
         m_authErrorLabel->setPalette(errorPal);
         m_authErrorLabel->hide();
         authLayout->addWidget(m_authErrorLabel);

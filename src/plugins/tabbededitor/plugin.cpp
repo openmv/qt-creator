@@ -237,8 +237,16 @@ void TabbedEditorPlugin::applyStyleSheet()
     // object name, and later ones read it from the application.
     qApp->setProperty("openmv.tabBarStyleSheet", stylesheetPattern);
     const QList<QWidget *> styled = Core::ICore::mainWindow()->findChildren<QWidget *>(QLatin1String("OpenMVStyledTabBar"));
-    for (QWidget *w : styled)
-        w->setStyleSheet(stylesheetPattern);
+    for (QWidget *w : styled) {
+        // w->setStyleSheet(stylesheetPattern);
+        // A tab bar over something other than the editor (the shell) names the background its
+        // selected tab should open into.
+        const QColor selected = w->property("openmv.selectedTabBackground").value<QColor>();
+        w->setStyleSheet(selected.isValid()
+            ? stylesheetPattern + QStringLiteral("\nQTabBar::tab:selected { background-color: %1; }")
+                                      .arg(selected.name())
+            : stylesheetPattern);
+    }
     // OPENMV-DIFF //
 }
 

@@ -733,10 +733,10 @@
 				<RegExpr String="(?:u|r|ur)?['&quot;]" insensitive="true" firstNonSpace="true" context="AssumeCommentVariants" lookAhead="1"/>
 			</context>
 			<context name="AssumeCommentVariants" attribute="Normal Text" lineEndContext="#stay">
-				<RegExpr attribute="Comment" String="(?:u?r?)'''"                insensitive="true" context="#pop!Triple A-comment" beginRegion="Triple A-region"/>
-				<RegExpr attribute="Comment" String="(?:u?r?)&quot;&quot;&quot;" insensitive="true" context="#pop!Triple Q-comment" beginRegion="Triple Q-region"/>
-				<RegExpr attribute="Comment" String="(?:u?r?)'"                  insensitive="true" context="#pop!Single A-comment"/>
-				<RegExpr attribute="Comment" String="(?:u?r?)&quot;"             insensitive="true" context="#pop!Single Q-comment"/>
+				<RegExpr attribute="Docstring" String="(?:u?r?)'''"                insensitive="true" context="#pop!Triple A-comment" beginRegion="Triple A-region"/>
+				<RegExpr attribute="Docstring" String="(?:u?r?)&quot;&quot;&quot;" insensitive="true" context="#pop!Triple Q-comment" beginRegion="Triple Q-region"/>
+				<RegExpr attribute="Docstring" String="(?:u?r?)'"                  insensitive="true" context="#pop!Single A-comment"/>
+				<RegExpr attribute="Docstring" String="(?:u?r?)&quot;"             insensitive="true" context="#pop!Single Q-comment"/>
 			</context>
 
 			<context name="Dictionary" attribute="Normal Text" lineEndContext="#stay" noIndentationBasedFolding="true">
@@ -774,36 +774,36 @@
 				<DetectIdentifier/>
 			</context>
 
-			<context name="Triple A-comment" attribute="Comment" lineEndContext="#stay" noIndentationBasedFolding="true">
+			<context name="Triple A-comment" attribute="Docstring" lineEndContext="#stay" noIndentationBasedFolding="true">
 				<DetectSpaces/>
-				<StringDetect attribute="Comment" String="'''" context="#pop" endRegion="Triple A-region"/>
+				<StringDetect attribute="Docstring" String="'''" context="#pop" endRegion="Triple A-region"/>
 				<IncludeRules context="##Comments" />
 				<DetectIdentifier/>
 				<IncludeRules context="stringescape"/>
 				<LineContinue attribute="String Char" context="#stay"/>
 			</context>
 
-			<context name="Triple Q-comment" attribute="Comment" lineEndContext="#stay" noIndentationBasedFolding="true">
+			<context name="Triple Q-comment" attribute="Docstring" lineEndContext="#stay" noIndentationBasedFolding="true">
 				<DetectSpaces/>
-				<StringDetect attribute="Comment" String="&quot;&quot;&quot;" context="#pop" endRegion="Triple Q-region"/>
+				<StringDetect attribute="Docstring" String="&quot;&quot;&quot;" context="#pop" endRegion="Triple Q-region"/>
 				<IncludeRules context="##Comments" />
 				<DetectIdentifier/>
 				<IncludeRules context="stringescape"/>
 				<LineContinue attribute="String Char" context="#stay"/>
 			</context>
 
-			<context name="Single A-comment" attribute="Comment" lineEndContext="#pop!UnfinishedStringError">
+			<context name="Single A-comment" attribute="Docstring" lineEndContext="#pop!UnfinishedStringError">
 				<DetectSpaces/>
-				<DetectChar attribute="Comment" char="'" context="#pop"/>
+				<DetectChar attribute="Docstring" char="'" context="#pop"/>
 				<IncludeRules context="##Comments" />
 				<DetectIdentifier/>
 				<IncludeRules context="stringescape"/>
 				<LineContinue attribute="String Char" context="#stay"/>
 			</context>
 
-			<context name="Single Q-comment" attribute="Comment" lineEndContext="#pop!UnfinishedStringError">
+			<context name="Single Q-comment" attribute="Docstring" lineEndContext="#pop!UnfinishedStringError">
 				<DetectSpaces/>
-				<DetectChar attribute="Comment" char="&quot;" context="#pop"/>
+				<DetectChar attribute="Docstring" char="&quot;" context="#pop"/>
 				<IncludeRules context="##Comments" />
 				<DetectIdentifier/>
 				<IncludeRules context="stringescape"/>
@@ -1083,7 +1083,11 @@
 			<itemData name="Builtin Function" defStyleNum="dsBuiltIn" spellChecking="false"/>
 			<itemData name="Special Variable" defStyleNum="dsVariable" spellChecking="false"/>
 			<itemData name="Extensions" defStyleNum="dsExtension" spellChecking="false"/>
-			<itemData name="Exceptions" defStyleNum="dsPreprocessor" spellChecking="false"/>
+			<!--OPENMV-DIFF-->
+			<!--<itemData name="Exceptions" defStyleNum="dsPreprocessor" spellChecking="false"/>-->
+			<!-- Exception classes are types (VS Code colors them like classes). -->
+			<itemData name="Exceptions" defStyleNum="dsDataType" spellChecking="false"/>
+			<!--OPENMV-DIFF-->
 			<itemData name="Overloaders" defStyleNum="dsFunction" spellChecking="false"/>
 			<itemData name="Import" defStyleNum="dsImport" spellChecking="false"/>
 			<itemData name="Float" defStyleNum="dsFloat" spellChecking="false"/>
@@ -1093,6 +1097,10 @@
 			<itemData name="Binary" defStyleNum="dsBaseN" spellChecking="false"/>
 			<itemData name="Complex" defStyleNum="dsOthers" spellChecking="false"/>
 			<itemData name="Comment" defStyleNum="dsComment"/>
+			<!--OPENMV-DIFF-->
+			<!-- Standalone string literals (docstrings) are strings, as VS Code colors them. -->
+			<itemData name="Docstring" defStyleNum="dsString"/>
+			<!--OPENMV-DIFF-->
 			<itemData name="String" defStyleNum="dsString"/>
 			<itemData name="Raw String" defStyleNum="dsVerbatimString"/>
 			<itemData name="F-String" defStyleNum="dsSpecialString"/>

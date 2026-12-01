@@ -268,13 +268,23 @@ std::optional<Utils::Icon> iconForToolKind(std::optional<ToolKind> kind)
 
 QColor toolCallBorderColor(ToolCallStatus status)
 {
+    // OPENMV-DIFF //
+    // switch (status) {
+    // case ToolCallStatus::pending:     return Qt::gray;
+    // case ToolCallStatus::in_progress: return QColor{0x1e, 0x90, 0xff}; // dodgerblue
+    // case ToolCallStatus::completed:   return Qt::green;
+    // case ToolCallStatus::failed:      return Qt::red;
+    // }
+    // return Qt::gray;
+    using Utils::Theme;
     switch (status) {
-    case ToolCallStatus::pending:     return Qt::gray;
-    case ToolCallStatus::in_progress: return QColor{0x1e, 0x90, 0xff}; // dodgerblue
-    case ToolCallStatus::completed:   return Qt::green;
-    case ToolCallStatus::failed:      return Qt::red;
+    case ToolCallStatus::pending:     return Utils::creatorColor(Theme::Token_Text_Subtle);
+    case ToolCallStatus::in_progress: return Utils::creatorColor(Theme::Token_Notification_Neutral_Default);
+    case ToolCallStatus::completed:   return Utils::creatorColor(Theme::Token_Notification_Success_Default);
+    case ToolCallStatus::failed:      return Utils::creatorColor(Theme::Token_Notification_Danger_Default);
     }
-    return Qt::gray;
+    return Utils::creatorColor(Theme::Token_Text_Subtle);
+    // OPENMV-DIFF //
 }
 
 ToolCallDetailWidget::ToolCallDetailWidget(const ToolCall &toolCall, QWidget *parent)

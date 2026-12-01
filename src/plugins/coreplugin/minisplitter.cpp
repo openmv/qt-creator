@@ -6,6 +6,7 @@
 #include "generalsettings.h"
 
 #include <extensionsystem/pluginmanager.h>
+#include <utils/styledbar.h>
 #include <utils/stylehelper.h>
 #include <utils/theme/theme.h>
 
@@ -17,6 +18,9 @@
 #include <QPaintEvent>
 #include <QPainter>
 #include <QSplitterHandle>
+// OPENMV-DIFF //
+#include <QToolBar>
+// OPENMV-DIFF //
 
 namespace Core {
 namespace Internal {
@@ -128,6 +132,7 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     // OPENMV-DIFF //
+    int toolBarStripBottom() const;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     // OPENMV-DIFF //
@@ -213,8 +218,15 @@ void MiniSplitterHandle::paintEvent(QPaintEvent *event)
         const QColor accent = palette().color(QPalette::Highlight);
         QColor halo = accent;
         halo.setAlpha(80);
-        painter.fillRect(rect(), halo);
-        painter.fillRect(contentsRect(), accent);
+        // painter.fillRect(rect(), halo);
+        // painter.fillRect(contentsRect(), accent);
+        // Like the line, the halo starts below a toolbar strip that spans both sides.
+        const int stripBottom = toolBarStripBottom();
+        if (stripBottom > 0)
+            painter.fillRect(QRect(0, 0, width(), stripBottom),
+                             Utils::StyleHelper::toolbarBaseColor(m_lightColored));
+        painter.fillRect(rect().adjusted(0, stripBottom, 0, 0), halo);
+        painter.fillRect(contentsRect().adjusted(0, stripBottom, 0, 0), accent);
         return;
     }
     // OPENMV-DIFF //
@@ -233,9 +245,44 @@ void MiniSplitterHandle::paintEvent(QPaintEvent *event)
     // OPENMV-DIFF //
     // Paint ONLY the 1px center line; the rest of the (wider) handle stays unpainted and shows
     // the parent's background -- the maskless replacement for the old contentsRect mask.
-    painter.fillRect(contentsRect(), color);
+    // painter.fillRect(contentsRect(), color);
+    // When a toolbar strip runs along the top on both sides, the line starts at the strip's
+    // bottom border, so the strip reads as one header across the panes (as in VS Code).
+    QRect line = contentsRect();
+    const int stripBottom = toolBarStripBottom();
+    if (stripBottom > 0)
+        line.setTop(stripBottom);
+    painter.fillRect(line, color);
+    if (stripBottom > 0) { // Continue the strip and its bottom border across the handle.
+        painter.fillRect(QRect(0, 0, width(), stripBottom),
+                         Utils::StyleHelper::toolbarBaseColor(m_lightColored));
+        painter.fillRect(QRect(0, stripBottom, width(), 1), color);
+    }
     // OPENMV-DIFF //
 }
+
+// OPENMV-DIFF //
+// Bottom border row (in handle coordinates) of the toolbar strips at the top of the panes on
+// both sides of a vertical divider, or 0 when either side has none.
+int MiniSplitterHandle::toolBarStripBottom() const
+{
+    if (orientation() != Qt::Horizontal)
+        return 0;
+    QSplitter *s = splitter();
+    const auto barBottom = [s, this](int x) -> int {
+        for (QWidget *w = s->childAt(x, 0); w && w != s; w = w->parentWidget()) {
+            if (dynamic_cast<Utils::StyledBar *>(w) || qobject_cast<QToolBar *>(w)) {
+                const int top = w->mapTo(s, QPoint(0, 0)).y();
+                return (top == 0) ? (top + w->height() - 1 - geometry().top()) : 0;
+            }
+        }
+        return 0;
+    };
+    const int left = barBottom(geometry().left() - 1);
+    const int right = barBottom(geometry().right() + 1);
+    return (left > 0 && right > 0) ? qMin(left, right) : 0;
+}
+// OPENMV-DIFF //
 
 // OPENMV-DIFF //
 void MiniSplitterHandle::mousePressEvent(QMouseEvent *event)

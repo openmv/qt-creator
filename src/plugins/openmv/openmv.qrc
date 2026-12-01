@@ -1,9 +1,9 @@
 <RCC>
     <qresource prefix="/openmv">
-        <file>../../../../openmv-media/splash/openmv-splash/splash-small.png</file>
-        <file>../../../../openmv-media/splash/openmv-splash/splash-large.png</file>
-        <file>../../../../openmv-media/splash/openmv-splash-slate/splash-small.png</file>
-        <file>../../../../openmv-media/splash/openmv-splash-slate/splash-large.png</file>
+        <file>images/splash-light-small.png</file>
+        <file>images/splash-light-large.png</file>
+        <file>images/splash-dark-small.png</file>
+        <file>images/splash-dark-large.png</file>
         <file>images/connect.png</file>
         <file>images/connect-usb-dark.png</file>
         <file>images/connect-wifi-dark.png</file>

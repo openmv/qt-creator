@@ -74,11 +74,83 @@
 
 #include <cstdlib>
 
+// OPENMV-DIFF //
+#ifdef Q_OS_WIN
+#include <QWidget>
+#include <qt_windows.h>
+#endif
+// OPENMV-DIFF //
+
 using namespace Utils;
 
 namespace Core::Internal {
 
 static CorePlugin *m_instance = nullptr;
+
+// OPENMV-DIFF //
+#ifdef Q_OS_WIN
+// Colors the native Windows title bar to match the theme. Windows 10 gets the dark or light
+// frame; Windows 11 also gets the exact caption, caption text and border colors. Older systems
+// ignore the attributes they don't know.
+class TitleBarColorizer final : public QObject
+{
+public:
+    explicit TitleBarColorizer(QObject *parent)
+        : QObject(parent)
+    {
+        using DwmSetWindowAttributeFn = HRESULT(WINAPI *)(HWND, DWORD, LPCVOID, DWORD);
+        if (HMODULE dwm = LoadLibraryW(L"dwmapi.dll"))
+            m_setAttribute = reinterpret_cast<DwmSetWindowAttributeFn>(
+                reinterpret_cast<void *>(GetProcAddress(dwm, "DwmSetWindowAttribute")));
+
+        const Theme *theme = creatorTheme();
+        m_dark = theme->flag(Theme::DarkUserInterface) ? TRUE : FALSE;
+        m_caption = colorRef(theme->color(Theme::BackgroundColorDark));
+        m_text = colorRef(theme->color(Theme::TextColorNormal));
+        m_border = colorRef(theme->color(Theme::SplitterColor));
+    }
+
+    bool isValid() const { return m_setAttribute != nullptr; }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) final
+    {
+        if (event->type() == QEvent::Show && watched->isWidgetType()) {
+            QWidget *widget = static_cast<QWidget *>(watched);
+            if (widget->isWindow() && widget->testAttribute(Qt::WA_WState_Created)
+                && !(widget->windowFlags() & Qt::FramelessWindowHint))
+                apply(reinterpret_cast<HWND>(widget->winId()));
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    static COLORREF colorRef(const QColor &c) { return RGB(c.red(), c.green(), c.blue()); }
+
+    void apply(HWND hwnd) const
+    {
+        enum : DWORD {
+            UseImmersiveDarkModeOld = 19, // Windows 10 before 20H1
+            UseImmersiveDarkMode = 20,
+            BorderColor = 34,
+            CaptionColor = 35,
+            TextColor = 36
+        };
+        if (FAILED(m_setAttribute(hwnd, UseImmersiveDarkMode, &m_dark, sizeof(m_dark))))
+            m_setAttribute(hwnd, UseImmersiveDarkModeOld, &m_dark, sizeof(m_dark));
+        m_setAttribute(hwnd, CaptionColor, &m_caption, sizeof(m_caption));
+        m_setAttribute(hwnd, TextColor, &m_text, sizeof(m_text));
+        m_setAttribute(hwnd, BorderColor, &m_border, sizeof(m_border));
+    }
+
+    HRESULT(WINAPI *m_setAttribute)(HWND, DWORD, LPCVOID, DWORD) = nullptr;
+    BOOL m_dark = FALSE;
+    COLORREF m_caption = 0;
+    COLORREF m_text = 0;
+    COLORREF m_border = 0;
+};
+#endif
+// OPENMV-DIFF //
 
 class CorePlugin final : public ExtensionSystem::IPlugin
 {
@@ -338,6 +410,14 @@ Result<> CorePlugin::initialize(const QStringList &arguments)
                                 : ThemeEntry::createTheme(ThemeEntry::themeSetting());
     Theme::setInitialPalette(theme); // Initialize palette before setting it
     setCreatorTheme(theme);
+    // OPENMV-DIFF //
+#ifdef Q_OS_WIN
+    if (auto colorizer = new TitleBarColorizer(qApp); colorizer->isValid())
+        qApp->installEventFilter(colorizer);
+    else
+        delete colorizer;
+#endif
+    // OPENMV-DIFF //
     InfoBar::initialize(ICore::settings());
     CheckableMessageBox::initialize(ICore::settings());
     new ActionManager(this);

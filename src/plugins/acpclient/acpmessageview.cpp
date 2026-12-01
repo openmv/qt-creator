@@ -103,9 +103,15 @@ protected:
             // OPENMV-DIFF //
         } else {
             QRadialGradient gradient(r.center(), r.width() / 2.0);
-            gradient.setColorAt(0, QColor(0x5e, 0xea, 0x8d));
-            gradient.setColorAt(0.6, QColor(0x22, 0xc5, 0x5e));
-            gradient.setColorAt(1.0, QColor(0x16, 0xa3, 0x4a));
+            // OPENMV-DIFF //
+            // gradient.setColorAt(0, QColor(0x5e, 0xea, 0x8d));
+            // gradient.setColorAt(0.6, QColor(0x22, 0xc5, 0x5e));
+            // gradient.setColorAt(1.0, QColor(0x16, 0xa3, 0x4a));
+            const QColor accent = Utils::creatorColor(Utils::Theme::Token_Accent_Default);
+            gradient.setColorAt(0, accent.lighter(140));
+            gradient.setColorAt(0.6, accent);
+            gradient.setColorAt(1.0, accent.darker(125));
+            // OPENMV-DIFF //
             p.setBrush(gradient);
             p.setPen(Qt::NoPen);
             p.drawEllipse(r);
@@ -968,17 +974,34 @@ public:
             "<ul style='margin-top:2px; margin-bottom:2px; list-style-type:none; padding-left:4px;'>");
         for (const PlanEntry &entry : plan.entries()) {
             QString icon;
+            // OPENMV-DIFF //
+            // switch (entry.status()) {
+            // case PlanEntryStatus::completed:
+            //     icon = QStringLiteral("<span style='color:green'>\u2713</span>");
+            //     break;
+            // case PlanEntryStatus::in_progress:
+            //     icon = QStringLiteral("<span style='color:dodgerblue'>\u25D4</span>");
+            //     break;
+            // case PlanEntryStatus::pending:
+            //     icon = QStringLiteral("<span style='color:gray'>\u25CB</span>");
+            //     break;
+            // }
+            const auto span = [](Utils::Theme::Color color, const QString &glyph) {
+                return QStringLiteral("<span style='color:%1'>%2</span>")
+                    .arg(Utils::creatorColor(color).name(), glyph);
+            };
             switch (entry.status()) {
             case PlanEntryStatus::completed:
-                icon = QStringLiteral("<span style='color:green'>\u2713</span>");
+                icon = span(Utils::Theme::Token_Notification_Success_Default, QStringLiteral("\u2713"));
                 break;
             case PlanEntryStatus::in_progress:
-                icon = QStringLiteral("<span style='color:dodgerblue'>\u25D4</span>");
+                icon = span(Utils::Theme::Token_Notification_Neutral_Default, QStringLiteral("\u25D4"));
                 break;
             case PlanEntryStatus::pending:
-                icon = QStringLiteral("<span style='color:gray'>\u25CB</span>");
+                icon = span(Utils::Theme::Token_Text_Subtle, QStringLiteral("\u25CB"));
                 break;
             }
+            // OPENMV-DIFF //
             listHtml += QStringLiteral("<li style='margin-bottom:3px;'>%1 %2</li>")
                             .arg(icon, entry.content().toHtmlEscaped());
         }
@@ -1143,7 +1166,11 @@ protected:
                             Utils::StyleHelper::SpacingTokens::RadiusS);
         p.setClipPath(clip);
         p.setRenderHint(QPainter::Antialiasing, false);
-        p.fillRect(QRect(0, 0, 3, height()), QColor{0xe6, 0x9c, 0x24}); // amber
+        // OPENMV-DIFF //
+        // p.fillRect(QRect(0, 0, 3, height()), QColor{0xe6, 0x9c, 0x24}); // amber
+        p.fillRect(QRect(0, 0, 3, height()),
+                   Utils::creatorColor(Utils::Theme::Token_Notification_Alert_Default));
+        // OPENMV-DIFF //
         p.setClipping(false);
     }
 
@@ -1316,7 +1343,11 @@ public:
         m_errorLabel = new QLabel(this);
         m_errorLabel->setWordWrap(true);
         QPalette errorPal = m_errorLabel->palette();
-        errorPal.setColor(QPalette::WindowText, QColor(0xfc, 0x8c, 0x8c));
+        // OPENMV-DIFF //
+        // errorPal.setColor(QPalette::WindowText, QColor(0xfc, 0x8c, 0x8c));
+        errorPal.setColor(QPalette::WindowText,
+                          Utils::creatorColor(Utils::Theme::Token_Notification_Danger_Default));
+        // OPENMV-DIFF //
         m_errorLabel->setPalette(errorPal);
         m_errorLabel->hide();
         m_bodyLayout->addWidget(m_errorLabel);
@@ -1500,7 +1531,10 @@ protected:
         clip.addRoundedRect(rect(), RadiusS, RadiusS);
         p.setClipPath(clip);
         p.setRenderHint(QPainter::Antialiasing, false);
-        p.fillRect(QRect(0, 0, 3, height()), QColor{0x1e, 0x90, 0xff}); // blue
+        // OPENMV-DIFF //
+        // p.fillRect(QRect(0, 0, 3, height()), QColor{0x1e, 0x90, 0xff}); // blue
+        p.fillRect(QRect(0, 0, 3, height()), Utils::creatorColor(Utils::Theme::Token_Accent_Default));
+        // OPENMV-DIFF //
         p.setClipping(false);
     }
 
@@ -2190,7 +2224,11 @@ void AcpMessageView::addErrorMessage(const QString &text)
     label->setTextFormat(Qt::RichText);
     label->setWordWrap(true);
     QPalette pal = label->palette();
-    pal.setColor(QPalette::WindowText, QColor(0xfc, 0x8c, 0x8c));
+    // OPENMV-DIFF //
+    // pal.setColor(QPalette::WindowText, QColor(0xfc, 0x8c, 0x8c));
+    pal.setColor(QPalette::WindowText,
+                 Utils::creatorColor(Utils::Theme::Token_Notification_Danger_Default));
+    // OPENMV-DIFF //
     label->setPalette(pal);
     widget->headerLayout()->addWidget(label, 1);
 

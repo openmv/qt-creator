@@ -598,9 +598,15 @@ public:
         setObjectName(QLatin1String("OpenMVStyledTabBar"));
         setDrawBase(false);
         setElideMode(Qt::ElideNone);
+        // The selected tab opens into the console, not the editor (see the tabbed editor plugin,
+        // which reapplies the shared style with this override).
+        const QColor selected = creatorColor(Theme::TerminalBackground);
+        setProperty("openmv.selectedTabBackground", selected);
         const QString tabStyle = qApp->property("openmv.tabBarStyleSheet").toString();
         if (!tabStyle.isEmpty())
-            setStyleSheet(tabStyle);
+            // setStyleSheet(tabStyle);
+            setStyleSheet(tabStyle + QStringLiteral("\nQTabBar::tab:selected { background-color: %1; }")
+                                         .arg(selected.name()));
     }
 
 protected:

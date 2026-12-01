@@ -663,6 +663,10 @@ OpenMVPluginHistogram::OpenMVPluginHistogram(QWidget *parent) : QWidget(parent),
     QColor gridColor = Utils::creatorTheme()->color(Utils::Theme::TextColorNormal);
     gridColor.setAlpha(45);
     QPen gridPen(gridColor, 0, Qt::DotLine);
+    // Axis lines and ticks match the Channels view: a soft tint of the text color, so the data
+    // stands out and the labels stay at full text color.
+    QColor axisColor = Utils::creatorTheme()->color(Utils::Theme::TextColorNormal);
+    axisColor.setAlpha(Utils::creatorTheme()->flag(Utils::Theme::DarkUserInterface) ? 60 : 90);
 
     m_ui->C0Plot->installEventFilter(this);
     m_ui->C0Plot->setAutoAddPlottableToLegend(false);
@@ -671,9 +675,9 @@ OpenMVPluginHistogram::OpenMVPluginHistogram(QWidget *parent) : QWidget(parent),
     m_ui->C0Plot->axisRect()->setMargins(QMargins());
     m_ui->C0Plot->xAxis->setTickLength(0);
     m_ui->C0Plot->xAxis->setSubTickLength(0);
-    m_ui->C0Plot->xAxis->setBasePen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
-    m_ui->C0Plot->xAxis->setTickPen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
-    m_ui->C0Plot->xAxis->setSubTickPen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
+    m_ui->C0Plot->xAxis->setBasePen(QPen(axisColor));
+    m_ui->C0Plot->xAxis->setTickPen(QPen(axisColor));
+    m_ui->C0Plot->xAxis->setSubTickPen(QPen(axisColor));
     m_ui->C0Plot->xAxis->setTickLabelColor(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal));
     m_ui->C0Plot->xAxis->grid()->setPen(gridPen);
     m_ui->C0Plot->yAxis->grid()->setPen(gridPen);
@@ -681,7 +685,7 @@ OpenMVPluginHistogram::OpenMVPluginHistogram(QWidget *parent) : QWidget(parent),
     m_ui->C0Plot->xAxis->setPadding(0);
     m_ui->C0Plot->yAxis->setTicks(false);
     m_ui->C0Plot->yAxis->setTickLabels(false);
-    m_ui->C0Plot->yAxis->setBasePen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
+    m_ui->C0Plot->yAxis->setBasePen(QPen(axisColor));
     m_ui->C0Plot->yAxis->setLabelColor(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal));
     m_ui->C0Plot->yAxis->setPadding(2);
     m_ui->C0Plot->yAxis->setLabelPadding(3);
@@ -702,9 +706,9 @@ OpenMVPluginHistogram::OpenMVPluginHistogram(QWidget *parent) : QWidget(parent),
     m_ui->C1Plot->axisRect()->setMargins(QMargins());
     m_ui->C1Plot->xAxis->setTickLength(0);
     m_ui->C1Plot->xAxis->setSubTickLength(0);
-    m_ui->C1Plot->xAxis->setBasePen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
-    m_ui->C1Plot->xAxis->setTickPen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
-    m_ui->C1Plot->xAxis->setSubTickPen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
+    m_ui->C1Plot->xAxis->setBasePen(QPen(axisColor));
+    m_ui->C1Plot->xAxis->setTickPen(QPen(axisColor));
+    m_ui->C1Plot->xAxis->setSubTickPen(QPen(axisColor));
     m_ui->C1Plot->xAxis->setTickLabelColor(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal));
     m_ui->C1Plot->xAxis->grid()->setPen(gridPen);
     m_ui->C1Plot->yAxis->grid()->setPen(gridPen);
@@ -712,7 +716,7 @@ OpenMVPluginHistogram::OpenMVPluginHistogram(QWidget *parent) : QWidget(parent),
     m_ui->C1Plot->xAxis->setPadding(0);
     m_ui->C1Plot->yAxis->setTicks(false);
     m_ui->C1Plot->yAxis->setTickLabels(false);
-    m_ui->C1Plot->yAxis->setBasePen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
+    m_ui->C1Plot->yAxis->setBasePen(QPen(axisColor));
     m_ui->C1Plot->yAxis->setLabelColor(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal));
     m_ui->C1Plot->yAxis->setPadding(2);
     m_ui->C1Plot->yAxis->setLabelPadding(3);
@@ -733,9 +737,9 @@ OpenMVPluginHistogram::OpenMVPluginHistogram(QWidget *parent) : QWidget(parent),
     m_ui->C2Plot->axisRect()->setMargins(QMargins());
     m_ui->C2Plot->xAxis->setTickLength(0);
     m_ui->C2Plot->xAxis->setSubTickLength(0);
-    m_ui->C2Plot->xAxis->setBasePen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
-    m_ui->C2Plot->xAxis->setTickPen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
-    m_ui->C2Plot->xAxis->setSubTickPen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
+    m_ui->C2Plot->xAxis->setBasePen(QPen(axisColor));
+    m_ui->C2Plot->xAxis->setTickPen(QPen(axisColor));
+    m_ui->C2Plot->xAxis->setSubTickPen(QPen(axisColor));
     m_ui->C2Plot->xAxis->setTickLabelColor(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal));
     m_ui->C2Plot->xAxis->grid()->setPen(gridPen);
     m_ui->C2Plot->yAxis->grid()->setPen(gridPen);
@@ -743,7 +747,7 @@ OpenMVPluginHistogram::OpenMVPluginHistogram(QWidget *parent) : QWidget(parent),
     m_ui->C2Plot->xAxis->setPadding(0);
     m_ui->C2Plot->yAxis->setTicks(false);
     m_ui->C2Plot->yAxis->setTickLabels(false);
-    m_ui->C2Plot->yAxis->setBasePen(QPen(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal)));
+    m_ui->C2Plot->yAxis->setBasePen(QPen(axisColor));
     m_ui->C2Plot->yAxis->setLabelColor(Utils::creatorTheme()->color(Utils::Theme::TextColorNormal));
     m_ui->C2Plot->yAxis->setPadding(2);
     m_ui->C2Plot->yAxis->setLabelPadding(3);

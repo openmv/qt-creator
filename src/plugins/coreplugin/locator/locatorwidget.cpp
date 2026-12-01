@@ -194,7 +194,10 @@ QVariant LocatorModel::data(const QModelIndex &index, int role) const
         break;
     case Qt::ForegroundRole:
         if (index.column() == ExtraInfoColumn)
-            return QColor(Qt::darkGray);
+            // OPENMV-DIFF //
+            // return QColor(Qt::darkGray);
+            return creatorColor(Theme::PanelTextColorMid);
+            // OPENMV-DIFF //
         break;
     case LocatorEntryRole:
         return QVariant::fromValue(m_entries.at(index.row()));
@@ -221,7 +224,10 @@ QVariant LocatorModel::data(const QModelIndex &index, int role) const
         break;
     }
     case int(HighlightingItemRole::DisplayExtraForeground):
-        return QColor(Qt::darkGray);
+        // OPENMV-DIFF //
+        // return QColor(Qt::darkGray);
+        return creatorColor(Theme::PanelTextColorMid);
+        // OPENMV-DIFF //
     case int(HighlightingItemRole::Background):
         return m_backgroundColor;
     case int(HighlightingItemRole::Foreground):

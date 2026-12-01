@@ -834,11 +834,25 @@ void MyPlainTextEdit::paintEvent(QPaintEvent *event)
         QPainter painter(viewport());
         QRect r = cursorRect();
         r.setWidth(font().pointSize());
-        painter.fillRect(r, Qt::white);
+        // OPENMV-DIFF //
+        // painter.fillRect(r, Qt::white);
+        // The background follows the theme, so white vanishes on light themes.
+        painter.fillRect(r, palette().color(QPalette::Text));
+        // OPENMV-DIFF //
     }
 
     QPlainTextEdit::paintEvent(event);
 }
+
+// OPENMV-DIFF //
+#ifndef Q_OS_MAC
+static QString scrollBarThumbColor(int alpha)
+{
+    const QColor c = Utils::creatorTheme()->color(Utils::Theme::TextColorNormal);
+    return QString(QStringLiteral("rgba(%1,%2,%3,%4)")).arg(c.red()).arg(c.green()).arg(c.blue()).arg(alpha);
+}
+#endif
+// OPENMV-DIFF //
 
 OpenMVTerminal::OpenMVTerminal(const QString &displayName, Utils::QtcSettings *settings, const Core::Context &context, bool stand_alone, QWidget *parent) : QWidget(parent)
 {
@@ -1304,9 +1318,13 @@ OpenMVTerminal::OpenMVTerminal(const QString &displayName, Utils::QtcSettings *s
     "QScrollBar::up-arrow:pressed,QScrollBar::right-arrow:pressed,QScrollBar::down-arrow:pressed,QScrollBar::left-arrow:pressed,QScrollBar::handle:pressed{background-color:%4;}"
     )).
     arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorDark).name(QColor::HexArgb)).
-    arg(Utils::creatorTheme()->color(Utils::Theme::SplitterColor).name(QColor::HexArgb)).
-    arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorHover).name(QColor::HexArgb)).
-    arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorNormal).name(QColor::HexArgb)).
+    // OPENMV-DIFF //
+    // arg(Utils::creatorTheme()->color(Utils::Theme::SplitterColor).name(QColor::HexArgb)).
+    // arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorHover).name(QColor::HexArgb)).
+    // arg(Utils::creatorTheme()->color(Utils::Theme::BackgroundColorNormal).name(QColor::HexArgb)).
+    // A translucent text-colored thumb, as VS Code has, so it shows on light and dark themes.
+    arg(scrollBarThumbColor(64), scrollBarThumbColor(96), scrollBarThumbColor(128)).
+    // OPENMV-DIFF //
     arg(Utils::creatorTheme()->flag(Utils::Theme::DarkUserInterface) ? QStringLiteral("dark") : QStringLiteral("light"));
 #endif
 
