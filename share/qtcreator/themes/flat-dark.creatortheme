@@ -63,7 +63,9 @@ FancyTabWidgetEnabledSelectedTextColor=textHighlighted
 FancyTabWidgetEnabledUnselectedTextColor=ff9d9d9d
 FancyToolButtonHoverColor=hoverBackground
 FancyToolButtonSelectedColor=selectedBackground
-FancyToolButtonHighlightColor=toolBarItem
+;OPENMV-DIFF: VS Code activity bar.
+;FancyToolButtonHighlightColor=toolBarItem
+FancyToolButtonHighlightColor=accent
 IconsBaseColor=toolBarItem
 IconsDisabledColor=toolBarItemDisabled
 IconsInfoColor=info

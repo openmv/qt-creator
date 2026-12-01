@@ -367,6 +367,10 @@ static void paintIcon(QPainter *painter, const QRect &rect,
     iconRect = iconRect.intersected(rect);
     if (!enabled && !creatorTheme()->flag(Theme::FlatToolBars))
         painter->setOpacity(0.7);
+    // OPENMV-DIFF //
+    if (enabled && !selected && creatorTheme()->flag(Theme::FlatToolBars))
+        painter->setOpacity(0.65);
+    // OPENMV-DIFF //
     StyleHelper::drawIconWithShadow(icon, iconRect, painter, iconMode, iconState);
     painter->restore();
 }
@@ -391,6 +395,11 @@ static void paintIconAndText(QPainter *painter, const QRect &rect,
         iconRect = iconRect.intersected(tabIconRect);
         if (!enabled && !creatorTheme()->flag(Theme::FlatToolBars))
             painter->setOpacity(0.7);
+        // OPENMV-DIFF //
+        // Unselected modes are dimmed, as in VS Code's activity bar.
+        if (enabled && !selected && creatorTheme()->flag(Theme::FlatToolBars))
+            painter->setOpacity(0.65);
+        // OPENMV-DIFF //
         StyleHelper::drawIconWithShadow(icon, iconRect, painter, iconMode, iconState);
     }
 

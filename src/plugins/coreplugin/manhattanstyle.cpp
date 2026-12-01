@@ -123,6 +123,13 @@ static bool isDarkFusionStyle(const QStyle *style)
 }
 
 // OPENMV-DIFF //
+// Frameless line edits (inside combo and spin boxes) keep the base style's look.
+static bool hasLineEditFrame(const QStyleOption *option)
+{
+    const auto frame = qstyleoption_cast<const QStyleOptionFrame *>(option);
+    return frame && frame->lineWidth > 0;
+}
+
 // The flat VS Code-like dialog controls (tabs, tab pages, buttons, headers, frames) apply to
 // both the dark and the light themes.
 static bool isFusionStyle(const QStyle *style)
@@ -565,6 +572,20 @@ static void drawPrimitiveTweakedForDarkTheme(QStyle::PrimitiveElement element,
         painter->drawRect(option->rect.adjusted(0, 0, -1, -1));
         break;
     }
+    // Text fields, as in VS Code: a soft border that turns the accent color with focus.
+    case QStyle::PE_PanelLineEdit: {
+        const bool dark = creatorTheme()->colorScheme() == Qt::ColorScheme::Dark;
+        const QColor button = option->palette.color(QPalette::Button);
+        const QColor border = (hasFocus && isEnabled) ? option->palette.color(QPalette::Accent)
+                              : dark                  ? button.lighter(135)
+                                                      : button.darker(118);
+        if (!isEnabled)
+            painter->setOpacity(0.5);
+        painter->setPen(QPen(border, 1));
+        painter->setBrush(option->palette.base());
+        painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), 2, 2);
+        break;
+    }
     // Push buttons and closed combo boxes are flat, as in VS Code, instead of Fusion's bevel.
     case QStyle::PE_PanelButtonCommand: {
         const bool hovered = isEnabled && (option->state & QStyle::State_MouseOver);
@@ -797,7 +818,8 @@ void ManhattanStyle::drawPrimitive(PrimitiveElement element, const QStyleOption 
                 && isDarkFusionStyle(baseStyle()))
                 || ((element == PE_Frame
                      || element == PE_FrameTabWidget
-                     || element == PE_PanelButtonCommand)
+                     || element == PE_PanelButtonCommand
+                     || (element == PE_PanelLineEdit && hasLineEditFrame(option)))
                     && isFusionStyle(baseStyle()));
                 // OPENMV-DIFF //
         if (tweakDarkTheme)

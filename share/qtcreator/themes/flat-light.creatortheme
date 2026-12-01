@@ -56,14 +56,22 @@ EditorPlaceholderColor=fff8f8f8
 ; OPENMV-DIFF: One divider color everywhere, as in VS Code.
 ;FancyToolBarSeparatorColor=toolBarItemDisabled
 FancyToolBarSeparatorColor=splitter
-FancyTabBarSelectedBackgroundColor=selectedBackground
+;OPENMV-DIFF: VS Code activity bar.
+;FancyTabBarSelectedBackgroundColor=selectedBackground
+FancyTabBarSelectedBackgroundColor=00000000
 FancyTabWidgetDisabledSelectedTextColor=toolBarItemDisabled
 FancyTabWidgetDisabledUnselectedTextColor=toolBarItemDisabled
-FancyTabWidgetEnabledSelectedTextColor=textHighlighted
+;OPENMV-DIFF: VS Code activity bar.
+;FancyTabWidgetEnabledSelectedTextColor=textHighlighted
+FancyTabWidgetEnabledSelectedTextColor=ff1f1f1f
 FancyTabWidgetEnabledUnselectedTextColor=ff616161
-FancyToolButtonHoverColor=hoverBackground
+;OPENMV-DIFF: VS Code activity bar.
+;FancyToolButtonHoverColor=hoverBackground
+FancyToolButtonHoverColor=0a000000
 FancyToolButtonSelectedColor=selectedBackground
-FancyToolButtonHighlightColor=toolBarItem
+;OPENMV-DIFF: VS Code activity bar.
+;FancyToolButtonHighlightColor=toolBarItem
+FancyToolButtonHighlightColor=accent
 IconsBaseColor=toolBarItem
 IconsDisabledColor=toolBarItemDisabled
 IconsInfoColor=info
