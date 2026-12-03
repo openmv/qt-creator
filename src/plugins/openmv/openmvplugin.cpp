@@ -40,9 +40,9 @@
 
 #include "openmvtr.h"
 
-#include "protocol/omv_debug.h"
-#include "protocol/omv_image.h"
-#include "protocol/omv_transport.h"
+#include "omv_debug.h"
+#include "omv_image.h"
+#include "omv_transport.h"
 #include "openmvsharedaccess.h"
 
 #include <QGuiApplication>

@@ -29,9 +29,9 @@
  */
 
 #include "openmvpluginio.h"
-#include "protocol/omv_constants.h"
+#include "omv_constants.h"
 
-#include "protocol/omv_crc.h"
+#include "omv_crc.h"
 
 #define MTU_DEFAULT_SIZE (1024 * 1024 * 1024)
 

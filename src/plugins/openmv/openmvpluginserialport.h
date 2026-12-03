@@ -38,8 +38,8 @@
 
 #include "tools/myqserialportinfo.h"
 
-#include "protocol/omv_camera.h"
-#include "protocol/omv_port.h"
+#include "omv_camera.h"
+#include "omv_port.h"
 
 #define STM32_DFU_VID           0x0483
 #define STM32_DFU_PID           0xDF11

@@ -29,9 +29,9 @@
  */
 
 #include "openmvpluginserialport.h"
-#include "protocol/omv_debug.h"
-#include "protocol/omv_constants.h"
-#include "protocol/omv_crc.h"
+#include "omv_debug.h"
+#include "omv_constants.h"
+#include "omv_crc.h"
 
 #include <QtCore/QAtomicInt>
 #include <QtCore/QDateTime>
@@ -1130,7 +1130,7 @@ void OpenMVPluginSerialPort_private::frameDump() {
             // Emit before the frame so the UI has the values cached when it renders.
             if (frame.has_fps) emit cameraFrameRate(frame.fps);
             emit frameBufferFormat(frame.format);
-            emit frameBufferData(false, frame.pixmap);
+            emit frameBufferData(false, QPixmap::fromImage(frame.image));
         } else {
             emit frameBufferData(false, QPixmap());
         }
@@ -1393,7 +1393,7 @@ void OpenMVPluginSerialPort_private::getState() {
                           profileEnabled,
                           profileEnabled && hasPMU,
                           s.toUtf8(),
-                          frameValid ? frame.pixmap : QPixmap());
+                          frameValid ? QPixmap::fromImage(frame.image) : QPixmap());
     } catch (...) {
         emit getStateDone(true, false, false, false, QByteArray(), QPixmap());
         delete m_camera;

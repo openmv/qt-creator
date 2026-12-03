@@ -16,3 +16,7 @@
 [submodule "share/qtcreator/copilot.vim"]
 	path = share/qtcreator/copilot.vim
 	url = https://github.com/github/copilot.vim.git
+[submodule "src/plugins/openmv/openmv-qt"]
+	path = src/plugins/openmv/openmv-qt
+	url = https://github.com/openmv/openmv-qt.git
+	branch = main

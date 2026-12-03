@@ -75,26 +75,9 @@ add_qtc_plugin(OpenMV
     views/openmvpluginhistogram.ui
 )
 
-target_sources(OpenMV
-  PRIVATE
-    protocol/omv_buffer.cpp
-    protocol/omv_buffer.h
-    protocol/omv_camera.cpp
-    protocol/omv_camera.h
-    protocol/omv_constants.cpp
-    protocol/omv_constants.h
-    protocol/omv_crc.cpp
-    protocol/omv_crc.h
-    protocol/omv_exceptions.h
-    protocol/omv_image.cpp
-    protocol/omv_image.h
-    protocol/omv_port.cpp
-    protocol/omv_port.h
-    protocol/omv_transport.cpp
-    protocol/omv_transport.h
-    protocol/omv_debug.cpp
-    protocol/omv_debug.h
-)
+# The OpenMV protocol library (github.com/openmv/openmv-qt), a submodule.
+add_subdirectory(openmv-qt)
+target_link_libraries(OpenMV PRIVATE OpenMVQt::openmv-qt)
 
 target_link_libraries(OpenMV PRIVATE Qt${QT_VERSION_MAJOR}::GuiPrivate)
 
