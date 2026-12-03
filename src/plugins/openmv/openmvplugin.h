@@ -114,7 +114,7 @@
 #include "tools/imx.h"
 #include "tools/keypointseditor.h"
 #include "tools/loaderdialog.h"
-#include "tools/myqserialportinfo.h"
+#include "myqserialportinfo.h"
 #include "tools/picotool.h"
 #include "tools/settingseditor.h"
 #include "tools/wifidebug.h"

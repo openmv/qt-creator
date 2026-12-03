@@ -28,8 +28,6 @@ add_qtc_plugin(OpenMV
     openmvplugindoc.cpp
     openmveject.cpp openmveject.h
     openmvsharedaccess.cpp openmvsharedaccess.h
-    openmvpluginserialport.cpp openmvpluginserialport.h
-    openmvpluginio.cpp openmvpluginio.h
     views/openmvpluginfb.cpp views/openmvpluginfb.h
     openmvprofile.cpp openmvprofile.h
     openmvterminal.cpp openmvterminal.h
@@ -41,7 +39,7 @@ add_qtc_plugin(OpenMV
     views/palette_tab.c
     views/yuv_tab.c
     tools/driveserialnumber.cpp tools/driveserialnumber.h
-    tools/myqserialportinfo.cpp tools/myqserialportinfo.h
+    tools/myqserialportinfo.cpp
     tools/loaderdialog.cpp tools/loaderdialog.h
     tools/mergedfilesystemmodel.cpp tools/mergedfilesystemmodel.h
     tools/alif.cpp tools/alif.h
@@ -75,9 +73,10 @@ add_qtc_plugin(OpenMV
     views/openmvpluginhistogram.ui
 )
 
-# The OpenMV protocol library (github.com/openmv/openmv-qt), a submodule.
+# The OpenMV protocol and session libraries (github.com/openmv/openmv-qt), a submodule. The session
+# library holds the serial thread and I/O objects (openmvpluginserialport.h, openmvpluginio.h).
 add_subdirectory(openmv-qt)
-target_link_libraries(OpenMV PRIVATE OpenMVQt::openmv-qt)
+target_link_libraries(OpenMV PRIVATE OpenMVQt::openmv-qt OpenMVQt::session)
 
 target_link_libraries(OpenMV PRIVATE Qt${QT_VERSION_MAJOR}::GuiPrivate)
 

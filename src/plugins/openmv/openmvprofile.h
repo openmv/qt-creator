@@ -34,7 +34,7 @@
 #include <QtCore>
 #include <QtWidgets>
 
-#include <openmv/openmvpluginio.h>
+#include "openmvpluginio.h"
 #include <utils/qtcsettings.h>
 #include <utils/pathchooser.h>
 
