@@ -56,8 +56,8 @@ namespace Internal {
 
 OpenMVPlugin::OpenMVPlugin() : IPlugin()
 {
-    qRegisterMetaType<OpenMVPluginSerialPortCommand>("OpenMVPluginSerialPortCommand");
-    qRegisterMetaType<OpenMVPluginSerialPortCommandResult>("OpenMVPluginSerialPortCommandResult");
+    qRegisterMetaType<OMVV1Command>("OMVV1Command");
+    qRegisterMetaType<OMVV1CommandResult>("OMVV1CommandResult");
 
     m_resourceFoldersToCopy = QStringList()
         << QStringLiteral("examples")
@@ -690,7 +690,7 @@ Utils::Result<> OpenMVPlugin::initialize(const QStringList &arguments)
 
         for(QSerialPortInfo raw_port : QSerialPortInfo::availablePorts())
         {
-            MyQSerialPortInfo port(raw_port);
+            OMVSerialPortInfo port(raw_port);
 
             if(validPort(m_firmwareSettings, QString(), port))
             {
@@ -708,7 +708,7 @@ Utils::Result<> OpenMVPlugin::initialize(const QStringList &arguments)
         for(const QString &port : stringList)
         {
             QSerialPortInfo raw_info = QSerialPortInfo(port);
-            MyQSerialPortInfo info(raw_info);
+            OMVSerialPortInfo info(raw_info);
 
             out << QString(QStringLiteral("\"name\":\"%1\", \"description\":\"%2\", \"manufacturer\":\"%3\", \"vid\":0x%4, \"pid\":0x%5, \"serial\":\"%6\", \"location\":\"%7\""))
                    .arg(info.portName())
@@ -723,8 +723,8 @@ Utils::Result<> OpenMVPlugin::initialize(const QStringList &arguments)
         exit(0);
     }
 
-    m_ioport = new OpenMVPluginSerialPort(QJsonDocument(m_firmwareSettings), this);
-    m_iodevice = new OpenMVPluginIO(m_ioport, this);
+    m_ioport = new OMVSerialThread(QJsonDocument(m_firmwareSettings), this);
+    m_iodevice = new OMVSession(m_ioport, this);
 
     connect(this, &OpenMVPlugin::workingDone, this, &OpenMVPlugin::drainDeferred);
 
@@ -2136,10 +2136,10 @@ void OpenMVPlugin::extensionsInitialized()
         {
             m_profile = new OpenMVProfileView(Core::ICore::settings());
             m_profile->setAttribute(Qt::WA_DeleteOnClose);
-            connect(m_iodevice, &OpenMVPluginIO::readProfileDone, m_profile, &OpenMVProfileView::setRecords);
-            connect(m_profile, &OpenMVProfileView::setProfileMode, m_iodevice, &OpenMVPluginIO::setProfileMode);
-            connect(m_profile, &OpenMVProfileView::setEventCounter, m_iodevice, &OpenMVPluginIO::setEventCounter);
-            connect(m_profile, &OpenMVProfileView::profileReset, m_iodevice, &OpenMVPluginIO::profileReset);
+            connect(m_iodevice, &OMVSession::readProfileDone, m_profile, &OpenMVProfileView::setRecords);
+            connect(m_profile, &OpenMVProfileView::setProfileMode, m_iodevice, &OMVSession::setProfileMode);
+            connect(m_profile, &OpenMVProfileView::setEventCounter, m_iodevice, &OMVSession::setEventCounter);
+            connect(m_profile, &OpenMVProfileView::profileReset, m_iodevice, &OMVSession::profileReset);
         }
 
         m_profile->show();
@@ -2340,7 +2340,7 @@ void OpenMVPlugin::extensionsInitialized()
             m_stopCommand->action()->setIcon(still);
         }
     });
-    connect(m_iodevice, &OpenMVPluginIO::scriptRunning, this, [this] (bool running) {
+    connect(m_iodevice, &OMVSession::scriptRunning, this, [this] (bool running) {
 
         if(m_connected)
         {
@@ -2477,7 +2477,7 @@ void OpenMVPlugin::extensionsInitialized()
         }
     });
 
-    connect(m_iodevice, &OpenMVPluginIO::frameBufferFormat, this, [this] (uint format) {
+    connect(m_iodevice, &OMVSession::frameBufferFormat, this, [this] (uint format) {
         // Remembered for the Frame Buffer label, which repaints on every frame.
         m_frameFormatName = omv::get_format_string(format);
     });
@@ -2521,7 +2521,7 @@ void OpenMVPlugin::extensionsInitialized()
     tempWidget0->setLayout(tempLayout0);
 
     connect(zoomButton, &QToolButton::toggled, m_frameBuffer, &OpenMVPluginFB::enableFitInView);
-    connect(m_iodevice, &OpenMVPluginIO::frameBufferData, this, [this] (const QPixmap &data) { if(!frameBufferDisabled()) m_frameBuffer->frameBufferData(data); });
+    connect(m_iodevice, &OMVSession::frameBufferData, this, [this] (const QPixmap &data) { if(!frameBufferDisabled()) m_frameBuffer->frameBufferData(data); });
     connect(m_frameBuffer, &OpenMVPluginFB::saveImage, this, &OpenMVPlugin::saveImage);
     connect(m_frameBuffer, &OpenMVPluginFB::saveTemplate, this, &OpenMVPlugin::saveTemplate);
     connect(m_frameBuffer, &OpenMVPluginFB::saveDescriptor, this, &OpenMVPlugin::saveDescriptor);
@@ -2631,23 +2631,23 @@ void OpenMVPlugin::extensionsInitialized()
     // disconnectClicked drains in-flight commands before tearing down), so
     // these consumers just render whatever arrives -- when disconnected no
     // new data comes and the views keep their last state.
-    connect(m_iodevice, &OpenMVPluginIO::memoryStats,
+    connect(m_iodevice, &OMVSession::memoryStats,
             m_memoryView, &OpenMVMemoryView::memoryStats);
 
-    connect(m_iodevice, &OpenMVPluginIO::systemInfo, this, [this] (const QVariantMap &info) {
+    connect(m_iodevice, &OMVSession::systemInfo, this, [this] (const QVariantMap &info) {
         m_boardInfoView->systemInfo(info, m_fullBoardType, m_boardId, m_sensorType, m_portName, m_iodevice->getProfileEnabled());
     });
 
-    connect(m_iodevice, &OpenMVPluginIO::protocolStats,
+    connect(m_iodevice, &OMVSession::protocolStats,
             m_statisticsView, &OpenMVStatisticsView::protocolStats);
 
-    connect(m_iodevice, &OpenMVPluginIO::channelsData,
+    connect(m_iodevice, &OMVSession::channelsData,
             m_channelsView, &OpenMVChannelsView::channelsData);
 
     // Track whether the script is publishing any channels; the poll loop
     // drops to a slow discovery rate while there are none (the camera layer
     // sends nothing on the wire for an empty read, so discovery is free).
-    connect(m_iodevice, &OpenMVPluginIO::channelsData, this, [this] (const QVariantList &channels) {
+    connect(m_iodevice, &OMVSession::channelsData, this, [this] (const QVariantList &channels) {
         m_userChannelsPresent = !channels.isEmpty();
 
         // Recording names the board in its files, and this is the one place
@@ -2763,11 +2763,11 @@ void OpenMVPlugin::extensionsInitialized()
         Q_UNUSED(pos) Q_UNUSED(index) widget->m_bottomDrawer->parentWidget()->setVisible(!vsplitter->sizes().at(1));
     });
 
-    connect(m_iodevice, &OpenMVPluginIO::printData, this, [] (const QByteArray &data) { Core::MessageManager::printData(data); });
-    connect(m_iodevice, &OpenMVPluginIO::printData, this, &OpenMVPlugin::errorFilter);
-    connect(m_iodevice, &OpenMVPluginIO::printData, this, &OpenMVPlugin::mcpTerminalData);
+    connect(m_iodevice, &OMVSession::printData, this, [] (const QByteArray &data) { Core::MessageManager::printData(data); });
+    connect(m_iodevice, &OMVSession::printData, this, &OpenMVPlugin::errorFilter);
+    connect(m_iodevice, &OMVSession::printData, this, &OpenMVPlugin::mcpTerminalData);
 
-    connect(m_iodevice, &OpenMVPluginIO::frameBufferData, this, [this] {
+    connect(m_iodevice, &OMVSession::frameBufferData, this, [this] {
         m_queue.push_back(m_timer.restart());
 
         if(m_queue.size() > FPS_AVERAGE_BUFFER_DEPTH)
@@ -2791,7 +2791,7 @@ void OpenMVPlugin::extensionsInitialized()
     // v5.0.0 cameras report their true FPS in each frame's stream header. Cache it (the frame
     // handler above fires right after and renders both values). The seed is the camera's own
     // number, not a PC-side time diff -- but it still zeroes on the same frame timeout below.
-    connect(m_iodevice, &OpenMVPluginIO::cameraFrameRate, this, [this] (double fps) {
+    connect(m_iodevice, &OMVSession::cameraFrameRate, this, [this] (double fps) {
         if(!m_fpsCameraValid)
         {
             m_fpsCameraValid = true;
@@ -3080,12 +3080,12 @@ void OpenMVPlugin::extensionsInitialized()
     m_readChannelsSpacing = settings->value(SETTINGS_GROUP "/" LAST_READ_CHANNELS_SPACING, READ_CHANNELS_SPACING).toInt();
     m_dynamicFrameReading = settings->value(SETTINGS_GROUP "/" LAST_DYNAMIC_FRAME_READING, true).toBool();
 
-    connect(m_ioport, &OpenMVPluginSerialPort::frameReady, this, [this] (bool ready) {
+    connect(m_ioport, &OMVSerialThread::frameReady, this, [this] (bool ready) {
         m_dynamicFrameReadingPending = ready;
         m_dynamicFrameReadingLock = false;
     });
 
-    connect(Core::MessageManager::outputWindow(), &Core::OutputWindow::writeBytes, m_iodevice, &OpenMVPluginIO::mainTerminalInput);
+    connect(Core::MessageManager::outputWindow(), &Core::OutputWindow::writeBytes, m_iodevice, &OMVSession::mainTerminalInput);
 
     // Route protocol debug lines into the Serial Terminal (same path as the camera's
     // serial output) instead of the default Qt handler / system console. Called from
@@ -3106,7 +3106,7 @@ void OpenMVPlugin::extensionsInitialized()
         omv::OMVTransport::setLoggingEnabled(level >= 2);
         omv::OMVTransport::setFragmentLoggingEnabled(level >= 3);
         // v1 protocol (logs on the serial thread; shares the omvDebug sink)
-        OpenMVPluginSerialPort::setDebugLevel(level);
+        OMVSerialThread::setDebugLevel(level);
     };
     connect(Core::MessageManager::outputWindow(), &Core::OutputWindow::serialDebugLevelChanged, this, applySerialDebugLevel);
     applySerialDebugLevel(Core::MessageManager::outputWindow()->serialDebugLevel());
@@ -5327,7 +5327,7 @@ void OpenMVPlugin::openTerminalAboutToShow()
 
                     for(QSerialPortInfo raw_port : QSerialPortInfo::availablePorts())
                     {
-                        MyQSerialPortInfo port(raw_port);
+                        OMVSerialPortInfo port(raw_port);
 
                         stringList.append(port.portName());
                     }

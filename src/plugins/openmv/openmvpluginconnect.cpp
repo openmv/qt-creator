@@ -546,17 +546,17 @@ static bool extractAllWrapper(QByteArray *data, const QString &path)
     return watcher.result();
 }
 
-MyQSerialPortInfo createInfo(const QString &selectedPort)
+OMVSerialPortInfo createInfo(const QString &selectedPort)
 {
     QSerialPortInfo info(selectedPort);
 
     if (info.isNull())
     {
-        return MyQSerialPortInfo(); // WiFi Port
+        return OMVSerialPortInfo(); // WiFi Port
     }
     else
     {
-        return MyQSerialPortInfo(info); // Serial Port
+        return OMVSerialPortInfo(info); // Serial Port
     }
 }
 
@@ -604,18 +604,18 @@ void setCameraAlias(const QString &key, const QString &alias)
 // null info if none. Ties a wifi-discovered cam back to its USB presence: that USB port is hidden
 // from the connect list (its debug endpoint is dead), but the device is still physically here -- so
 // we can read its VID/PID for a real board name, and flashing over USB/DFU remains possible.
-MyQSerialPortInfo usbPortForSerial(const QString &serialNumber)
+OMVSerialPortInfo usbPortForSerial(const QString &serialNumber)
 {
     if(serialNumber.isEmpty())
     {
-        return MyQSerialPortInfo();
+        return OMVSerialPortInfo();
     }
 
     const QString target = serialNumber.toLower();
 
     for(const QSerialPortInfo &raw_port : QSerialPortInfo::availablePorts())
     {
-        MyQSerialPortInfo info(raw_port);
+        OMVSerialPortInfo info(raw_port);
 
         if(info.serialNumber().toLower() == target)
         {
@@ -623,10 +623,10 @@ MyQSerialPortInfo usbPortForSerial(const QString &serialNumber)
         }
     }
 
-    return MyQSerialPortInfo();
+    return OMVSerialPortInfo();
 }
 
-bool matchVidPid(const QJsonObject &object, const QString &serialNumberFilter, const MyQSerialPortInfo &port, bool enableSerialNumberInverseFilter = false)
+bool matchVidPid(const QJsonObject &object, const QString &serialNumberFilter, const OMVSerialPortInfo &port, bool enableSerialNumberInverseFilter = false)
 {
     if (port.isNull())
     {
@@ -656,7 +656,7 @@ bool matchVidPid(const QJsonObject &object, const QString &serialNumberFilter, c
     return false;
 }
 
-bool validPort(const QJsonDocument &settings, const QString &serialNumberFilter, const MyQSerialPortInfo &port)
+bool validPort(const QJsonDocument &settings, const QString &serialNumberFilter, const OMVSerialPortInfo &port)
 {
     for (const QJsonValue &value : settings.object().value(QStringLiteral("boards")).toArray())
     {
@@ -1580,7 +1580,7 @@ QList<QPair<QString, QString> > OpenMVPlugin::querySerialPorts(const QStringList
                     continue;
                 }
 
-                MyQSerialPortInfo usb = usbPortForSerial(wifiPort.serialNumber);
+                OMVSerialPortInfo usb = usbPortForSerial(wifiPort.serialNumber);
 
                 if(!usb.isNull())
                 {
@@ -1601,7 +1601,7 @@ QList<QPair<QString, QString> > OpenMVPlugin::querySerialPorts(const QStringList
             continue;
         }
 
-        MyQSerialPortInfo tempInfo = createInfo(port);
+        OMVSerialPortInfo tempInfo = createInfo(port);
 
         bool found = false;
 
@@ -1623,14 +1623,14 @@ QList<QPair<QString, QString> > OpenMVPlugin::querySerialPorts(const QStringList
         QString errorMessage2 = QStringLiteral("Timeout");
         QString *errorMessage2Ptr = &errorMessage2;
 
-        QMetaObject::Connection conn = connect(m_ioport, &OpenMVPluginSerialPort::openResult,
+        QMetaObject::Connection conn = connect(m_ioport, &OMVSerialThread::openResult,
             this, [errorMessage2Ptr] (const QString &errorMessage) {
             *errorMessage2Ptr = errorMessage;
         });
 
         QEventLoop loop;
 
-        connect(m_ioport, &OpenMVPluginSerialPort::openResult,
+        connect(m_ioport, &OMVSerialThread::openResult,
                 &loop, &QEventLoop::quit);
 
         m_ioport->open(port);
@@ -1651,7 +1651,7 @@ QList<QPair<QString, QString> > OpenMVPlugin::querySerialPorts(const QStringList
             int *minor2Ptr = &minor2;
             int *patch2Ptr = &patch2;
 
-            QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::firmwareVersion,
+            QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::firmwareVersion,
                 this, [major2Ptr, minor2Ptr, patch2Ptr] (int major, int minor, int patch) {
                 *major2Ptr = major;
                 *minor2Ptr = minor;
@@ -1660,7 +1660,7 @@ QList<QPair<QString, QString> > OpenMVPlugin::querySerialPorts(const QStringList
 
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::firmwareVersion,
+            connect(m_iodevice, &OMVSession::firmwareVersion,
                     &loop, &QEventLoop::quit);
 
             m_iodevice->getFirmwareVersion();
@@ -1689,14 +1689,14 @@ QList<QPair<QString, QString> > OpenMVPlugin::querySerialPorts(const QStringList
                 QString arch2 = QString();
                 QString *arch2Ptr = &arch2;
 
-                QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::archString,
+                QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::archString,
                     this, [arch2Ptr] (const QString &arch) {
                     *arch2Ptr = arch;
                 });
 
                 QEventLoop loop;
 
-                connect(m_iodevice, &OpenMVPluginIO::archString,
+                connect(m_iodevice, &OMVSession::archString,
                         &loop, &QEventLoop::quit);
 
                 m_iodevice->getArchString();
@@ -1748,7 +1748,7 @@ QList<QPair<QString, QString> > OpenMVPlugin::querySerialPorts(const QStringList
         {
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+            connect(m_iodevice, &OMVSession::closeResponse,
                     &loop, &QEventLoop::quit);
 
             m_iodevice->close();
@@ -1780,7 +1780,7 @@ QString OpenMVPlugin::portDisplayName(const QString &port)
     }
     else
     {
-        serial = MyQSerialPortInfo(QSerialPortInfo(port)).serialNumber();
+        serial = OMVSerialPortInfo(QSerialPortInfo(port)).serialNumber();
     }
 
     const QString alias = cameraAlias(serial.isEmpty() ? port : serial);
@@ -1855,7 +1855,7 @@ QPair<QStringList, QStringList> filterPorts(const QJsonDocument &settings,
 
     for(const QSerialPortInfo &raw_port : QSerialPortInfo::availablePorts())
     {
-        MyQSerialPortInfo port(raw_port);
+        OMVSerialPortInfo port(raw_port);
 
         if(validPort(settings, serialNumberFilter, port))
         {
@@ -1883,7 +1883,7 @@ QPair<QStringList, QStringList> filterPorts(const QJsonDocument &settings,
         for(QList<QString>::iterator it = stringList.begin(); it != stringList.end(); )
         {
             QSerialPortInfo raw_info = QSerialPortInfo(*it);
-            MyQSerialPortInfo info(raw_info);
+            OMVSerialPortInfo info(raw_info);
 
             if(info.hasVendorIdentifier()
             && info.vendorIdentifier() == vidpid.at(0).toInt(nullptr, 16)
@@ -1904,7 +1904,7 @@ QPair<QStringList, QStringList> filterPorts(const QJsonDocument &settings,
         for(QList<QString>::iterator it = stringList.begin(); it != stringList.end(); )
         {
             QSerialPortInfo raw_info = QSerialPortInfo(*it);
-            MyQSerialPortInfo info(raw_info);
+            OMVSerialPortInfo info(raw_info);
 
             bool vidpidMatch = false, altvidpidMatch = false;
 
@@ -2663,7 +2663,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
         if(!selectedPort.isEmpty())
         {
             QSerialPortInfo raw_arduinoPort = QSerialPortInfo(selectedPort);
-            MyQSerialPortInfo arduinoPort(raw_arduinoPort);
+            OMVSerialPortInfo arduinoPort(raw_arduinoPort);
 
             isTTR = isTouchToReset(m_firmwareSettings, arduinoPort);
 
@@ -2786,7 +2786,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
             QString errorMessage2 = QString();
             QString *errorMessage2Ptr = &errorMessage2;
 
-            QMetaObject::Connection conn = connect(m_ioport, &OpenMVPluginSerialPort::openResult,
+            QMetaObject::Connection conn = connect(m_ioport, &OMVSerialThread::openResult,
                 this, [errorMessage2Ptr] (const QString &errorMessage) {
                 *errorMessage2Ptr = errorMessage;
             });
@@ -2801,7 +2801,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
             {
                 QEventLoop loop;
 
-                connect(m_ioport, &OpenMVPluginSerialPort::openResult,
+                connect(m_ioport, &OMVSerialThread::openResult,
                         &loop, &QEventLoop::quit);
 
                 m_ioport->open(selectedPort);
@@ -2848,7 +2848,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
         {
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+            connect(m_iodevice, &OMVSession::closeResponse,
                     &loop, &QEventLoop::quit);
 
             m_iodevice->close();
@@ -2880,7 +2880,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
         {
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::protocolVersionDone,
+            connect(m_iodevice, &OMVSession::protocolVersionDone,
                     &loop, &QEventLoop::quit);
 
             // For unknown reasons, sending the special check packet on mac does not work
@@ -2911,7 +2911,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
             int *minor2Ptr = &minor2;
             int *patch2Ptr = &patch2;
 
-            QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::firmwareVersion,
+            QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::firmwareVersion,
                 this, [major2Ptr, minor2Ptr, patch2Ptr] (int major, int minor, int patch) {
                 *major2Ptr = major;
                 *minor2Ptr = minor;
@@ -2920,7 +2920,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
 
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::firmwareVersion,
+            connect(m_iodevice, &OMVSession::firmwareVersion,
                     &loop, &QEventLoop::quit);
 
             m_iodevice->getFirmwareVersion();
@@ -2979,14 +2979,14 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
                 QString arch2 = QString();
                 QString *arch2Ptr = &arch2;
 
-                QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::archString,
+                QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::archString,
                     this, [arch2Ptr] (const QString &arch) {
                     *arch2Ptr = arch;
                 });
 
                 QEventLoop loop;
 
-                connect(m_iodevice, &OpenMVPluginIO::archString,
+                connect(m_iodevice, &OMVSession::archString,
                         &loop, &QEventLoop::quit);
 
                 m_iodevice->getArchString();
@@ -2998,7 +2998,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
                 if(!arch2.isEmpty())
                 {
                     QString temp = QString(arch2).remove(QRegularExpression(QStringLiteral("\\[(.+?):(.+?)\\]"))).simplified();
-                    MyQSerialPortInfo tempInfo = createInfo(selectedPort);
+                    OMVSerialPortInfo tempInfo = createInfo(selectedPort);
 
                     for (const QJsonValue &value : m_firmwareSettings.object().value(QStringLiteral("boards")).toArray())
                     {
@@ -3062,14 +3062,14 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
                     QString arch2 = QString();
                     QString *arch2Ptr = &arch2;
 
-                    QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::archString,
+                    QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::archString,
                         this, [arch2Ptr] (const QString &arch) {
                         *arch2Ptr = arch;
                     });
 
                     QEventLoop loop;
 
-                    connect(m_iodevice, &OpenMVPluginIO::archString,
+                    connect(m_iodevice, &OMVSession::archString,
                             &loop, &QEventLoop::quit);
 
                     m_iodevice->getArchString();
@@ -3089,7 +3089,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
                         QMap<QString, QString> defaultFirmwareNameMapping;
                         QMap<QString, QString> resourceRootMappings; // Third-party board -> vendor firmware dir.
 
-                        MyQSerialPortInfo tempInfo = createInfo(selectedPort);
+                        OMVSerialPortInfo tempInfo = createInfo(selectedPort);
 
                         for (const QJsonValue &value : m_firmwareSettings.object().value(QStringLiteral("boards")).toArray())
                         {
@@ -3253,7 +3253,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
                 {
                     QEventLoop loop;
 
-                    connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+                    connect(m_iodevice, &OMVSession::closeResponse,
                             &loop, &QEventLoop::quit);
 
                     m_iodevice->close();
@@ -3698,14 +3698,14 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
                 QList<int> ids2;
                 QList<int> *ids2Ptr = &ids2;
 
-                QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::sensorIdDone,
+                QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::sensorIdDone,
                     this, [ids2Ptr] (QList<int> ids) {
                     *ids2Ptr = ids;
                 });
 
                 QEventLoop loop;
 
-                connect(m_iodevice, &OpenMVPluginIO::sensorIdDone,
+                connect(m_iodevice, &OMVSession::sensorIdDone,
                         &loop, &QEventLoop::quit);
 
                 m_iodevice->sensorId();
@@ -3859,14 +3859,14 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
             QString arch2 = QString();
             QString *arch2Ptr = &arch2;
 
-            QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::archString,
+            QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::archString,
                 this, [arch2Ptr] (const QString &arch) {
                 *arch2Ptr = arch;
             });
 
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::archString,
+            connect(m_iodevice, &OMVSession::archString,
                     &loop, &QEventLoop::quit);
 
             m_iodevice->getArchString();
@@ -3882,7 +3882,7 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
                 if(match.hasMatch())
                 {
                     QSerialPortInfo raw_tempPort = QSerialPortInfo(selectedPort);
-                    MyQSerialPortInfo tempPort(raw_tempPort);
+                    OMVSerialPortInfo tempPort(raw_tempPort);
 
                     QString board = match.captured(2);
                     QString id = match.captured(3);
@@ -4028,14 +4028,14 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
             bool ok2 = bool();
             bool *ok2Ptr = &ok2;
 
-            QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::learnedMTU,
+            QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::learnedMTU,
                 this, [ok2Ptr] (bool ok) {
                 *ok2Ptr = ok;
             });
 
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::learnedMTU,
+            connect(m_iodevice, &OMVSession::learnedMTU,
                     &loop, &QEventLoop::quit);
 
             m_iodevice->learnMTU();
@@ -4070,12 +4070,12 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
 
                 QEventLoop loop2;
 
-                QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::printEmpty,
                     this, [emptyPtr] (bool ok) {
                     *emptyPtr = ok;
                 });
 
-                connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                connect(m_iodevice, &OMVSession::printEmpty,
                         &loop2, &QEventLoop::quit);
 
                 while(!empty)
@@ -4094,12 +4094,12 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
 
                 QEventLoop loop2;
 
-                QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::frameBufferEmpty,
                     this, [emptyPtr] (bool ok) {
                     *emptyPtr = ok;
                 });
 
-                connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                connect(m_iodevice, &OMVSession::frameBufferEmpty,
                         &loop2, &QEventLoop::quit);
 
                 while(!empty)
@@ -4116,17 +4116,17 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
 
             QEventLoop loop2;
 
-            QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+            QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::printEmpty,
                 this, [printEmptyPtr] (bool ok) {
                 *printEmptyPtr = ok;
             });
 
-            QMetaObject::Connection conn3 = connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+            QMetaObject::Connection conn3 = connect(m_iodevice, &OMVSession::frameBufferEmpty,
                 this, [frameBufferEmptyPtr] (bool ok) {
                 *frameBufferEmptyPtr = ok;
             });
 
-            connect(m_iodevice, &OpenMVPluginIO::getStateDone,
+            connect(m_iodevice, &OMVSession::getStateDone,
                     &loop2, &QEventLoop::quit);
 
             while((!printEmpty) || (!frameBufferEmpty))
@@ -4147,14 +4147,14 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
             bool jpegPreferred = bool();
             bool *jpegPreferredPtr = &jpegPreferred;
 
-            QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::jpegPreferred,
+            QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::jpegPreferred,
                                                    this, [jpegPreferredPtr] (bool ok) {
                                                        *jpegPreferredPtr = ok;
                                                    });
 
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::jpegPreferred,
+            connect(m_iodevice, &OMVSession::jpegPreferred,
                     &loop, &QEventLoop::quit);
 
             m_iodevice->getJPEGPreferred();
@@ -4564,7 +4564,7 @@ void OpenMVPlugin::disconnectClicked(bool reset, bool enterBootloader)
             {
                 QEventLoop loop;
 
-                connect(m_iodevice, &OpenMVPluginIO::queueEmpty,
+                connect(m_iodevice, &OMVSession::queueEmpty,
                         &loop, &QEventLoop::quit);
 
                 loop.exec(); // drain previous commands
@@ -4574,7 +4574,7 @@ void OpenMVPlugin::disconnectClicked(bool reset, bool enterBootloader)
             {
                 QEventLoop loop;
 
-                connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+                connect(m_iodevice, &OMVSession::closeResponse,
                         &loop, &QEventLoop::quit);
 
                 if(reset)
@@ -4599,12 +4599,12 @@ void OpenMVPlugin::disconnectClicked(bool reset, bool enterBootloader)
 
                             QEventLoop loop2;
 
-                            QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                            QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::printEmpty,
                                 this, [emptyPtr] (bool ok) {
                                 *emptyPtr = ok;
                             });
 
-                            connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                            connect(m_iodevice, &OMVSession::printEmpty,
                                     &loop2, &QEventLoop::quit);
 
                             while(!empty)
@@ -4623,12 +4623,12 @@ void OpenMVPlugin::disconnectClicked(bool reset, bool enterBootloader)
 
                             QEventLoop loop2;
 
-                            QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                            QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::frameBufferEmpty,
                                 this, [emptyPtr] (bool ok) {
                                 *emptyPtr = ok;
                             });
 
-                            connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                            connect(m_iodevice, &OMVSession::frameBufferEmpty,
                                     &loop2, &QEventLoop::quit);
 
                             while(!empty)
@@ -4645,17 +4645,17 @@ void OpenMVPlugin::disconnectClicked(bool reset, bool enterBootloader)
 
                         QEventLoop loop2;
 
-                        QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                        QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::printEmpty,
                             this, [printEmptyPtr] (bool ok) {
                             *printEmptyPtr = ok;
                         });
 
-                        QMetaObject::Connection conn3 = connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                        QMetaObject::Connection conn3 = connect(m_iodevice, &OMVSession::frameBufferEmpty,
                             this, [frameBufferEmptyPtr] (bool ok) {
                             *frameBufferEmptyPtr = ok;
                         });
 
-                        connect(m_iodevice, &OpenMVPluginIO::getStateDone,
+                        connect(m_iodevice, &OMVSession::getStateDone,
                                 &loop2, &QEventLoop::quit);
 
                         while((!printEmpty) || (!frameBufferEmpty))
@@ -4902,7 +4902,7 @@ void OpenMVPlugin::startClicked()
             bool running2 = bool();
             bool *running2Ptr = &running2;
 
-            QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::scriptRunning,
+            QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::scriptRunning,
                 this, [running2Ptr] (bool running) {
                 *running2Ptr = running;
             });
@@ -4911,7 +4911,7 @@ void OpenMVPlugin::startClicked()
             {
                 QEventLoop loop;
 
-                connect(m_iodevice, &OpenMVPluginIO::queueEmpty,
+                connect(m_iodevice, &OMVSession::queueEmpty,
                         &loop, &QEventLoop::quit);
 
                 loop.exec(); // drain previous commands
@@ -4919,7 +4919,7 @@ void OpenMVPlugin::startClicked()
 
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::scriptRunning,
+            connect(m_iodevice, &OMVSession::scriptRunning,
                     &loop, &QEventLoop::quit);
 
             if((!m_useGetState)
@@ -4962,12 +4962,12 @@ void OpenMVPlugin::startClicked()
 
                         QEventLoop loop2;
 
-                        QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                        QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::printEmpty,
                             this, [emptyPtr] (bool ok) {
                             *emptyPtr = ok;
                         });
 
-                        connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                        connect(m_iodevice, &OMVSession::printEmpty,
                                 &loop2, &QEventLoop::quit);
 
                         while(!empty)
@@ -4986,12 +4986,12 @@ void OpenMVPlugin::startClicked()
 
                         QEventLoop loop2;
 
-                        QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                        QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::frameBufferEmpty,
                             this, [emptyPtr] (bool ok) {
                             *emptyPtr = ok;
                         });
 
-                        connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                        connect(m_iodevice, &OMVSession::frameBufferEmpty,
                                 &loop2, &QEventLoop::quit);
 
                         while(!empty)
@@ -5008,17 +5008,17 @@ void OpenMVPlugin::startClicked()
 
                     QEventLoop loop2;
 
-                    QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                    QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::printEmpty,
                         this, [printEmptyPtr] (bool ok) {
                         *printEmptyPtr = ok;
                     });
 
-                    QMetaObject::Connection conn3 = connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                    QMetaObject::Connection conn3 = connect(m_iodevice, &OMVSession::frameBufferEmpty,
                         this, [frameBufferEmptyPtr] (bool ok) {
                         *frameBufferEmptyPtr = ok;
                     });
 
-                    connect(m_iodevice, &OpenMVPluginIO::getStateDone,
+                    connect(m_iodevice, &OMVSession::getStateDone,
                             &loop2, &QEventLoop::quit);
 
                     while((!printEmpty) || (!frameBufferEmpty))
@@ -5127,7 +5127,7 @@ void OpenMVPlugin::stopClicked()
             bool running2 = bool();
             bool *running2Ptr = &running2;
 
-            QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::scriptRunning,
+            QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::scriptRunning,
                 this, [running2Ptr] (bool running) {
                 *running2Ptr = running;
             });
@@ -5136,7 +5136,7 @@ void OpenMVPlugin::stopClicked()
             {
                 QEventLoop loop;
 
-                connect(m_iodevice, &OpenMVPluginIO::queueEmpty,
+                connect(m_iodevice, &OMVSession::queueEmpty,
                         &loop, &QEventLoop::quit);
 
                 loop.exec(); // drain previous commands
@@ -5144,7 +5144,7 @@ void OpenMVPlugin::stopClicked()
 
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::scriptRunning,
+            connect(m_iodevice, &OMVSession::scriptRunning,
                     &loop, &QEventLoop::quit);
 
             if((!m_useGetState)
@@ -5179,12 +5179,12 @@ void OpenMVPlugin::stopClicked()
 
                         QEventLoop loop2;
 
-                        QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                        QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::printEmpty,
                             this, [emptyPtr] (bool ok) {
                             *emptyPtr = ok;
                         });
 
-                        connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                        connect(m_iodevice, &OMVSession::printEmpty,
                                 &loop2, &QEventLoop::quit);
 
                         while(!empty)
@@ -5203,12 +5203,12 @@ void OpenMVPlugin::stopClicked()
 
                         QEventLoop loop2;
 
-                        QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                        QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::frameBufferEmpty,
                             this, [emptyPtr] (bool ok) {
                             *emptyPtr = ok;
                         });
 
-                        connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                        connect(m_iodevice, &OMVSession::frameBufferEmpty,
                                 &loop2, &QEventLoop::quit);
 
                         while(!empty)
@@ -5225,17 +5225,17 @@ void OpenMVPlugin::stopClicked()
 
                     QEventLoop loop2;
 
-                    QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::printEmpty,
+                    QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::printEmpty,
                         this, [printEmptyPtr] (bool ok) {
                         *printEmptyPtr = ok;
                     });
 
-                    QMetaObject::Connection conn3 = connect(m_iodevice, &OpenMVPluginIO::frameBufferEmpty,
+                    QMetaObject::Connection conn3 = connect(m_iodevice, &OMVSession::frameBufferEmpty,
                         this, [frameBufferEmptyPtr] (bool ok) {
                         *frameBufferEmptyPtr = ok;
                     });
 
-                    connect(m_iodevice, &OpenMVPluginIO::getStateDone,
+                    connect(m_iodevice, &OMVSession::getStateDone,
                             &loop2, &QEventLoop::quit);
 
                     while((!printEmpty) || (!frameBufferEmpty))
@@ -5501,7 +5501,7 @@ QJsonObject OpenMVPlugin::getBoardSettings(const QString &title, Utils::QtcSetti
     if (m_connected)
     {
         QSerialPortInfo raw_tempPort = QSerialPortInfo(m_portName);
-        MyQSerialPortInfo tempPort(raw_tempPort);
+        OMVSerialPortInfo tempPort(raw_tempPort);
 
         QString temp = QString(m_fullBoardType).simplified();
 

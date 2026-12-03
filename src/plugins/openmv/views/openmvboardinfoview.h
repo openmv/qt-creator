@@ -30,7 +30,7 @@
 
 // Board Info view for the histogram pane's view selector: a fixed table of
 // board/version/capability rows populated from the camera's cached SYS_INFO
-// map (OpenMVPluginIO::getSystemInfo()) plus the plugin's board/sensor/port
+// map (OMVSession::getSystemInfo()) plus the plugin's board/sensor/port
 // strings. Row set and order mirror OpenMV Studio's Board Info tab.
 
 #ifndef OPENMVBOARDINFOVIEW_H

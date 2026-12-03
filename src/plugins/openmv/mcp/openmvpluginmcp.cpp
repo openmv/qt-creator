@@ -34,7 +34,7 @@
 // the call's structured error ledger plus whatever the tool reads back.
 
 #include "openmvplugin.h"
-#include "omv_session.h"
+#include "openmvsession.h"
 #include "openmvromfs.h"
 #include "openmvterminal.h"
 #include "views/openmvpluginfb.h"
@@ -88,7 +88,7 @@ bool awaitSignal(Sender *sender, Signal signal, int timeoutMs)
 // are absent on failure, so the outcome is read from the completion queue:
 // queueEmpty with `queued()` false means the camera did not answer.
 template <typename Signal, typename Callable>
-bool awaitPoll(OpenMVPluginIO *io, Signal signal, Callable onReply, const std::function<bool()> &queued,
+bool awaitPoll(OMVSession *io, Signal signal, Callable onReply, const std::function<bool()> &queued,
                const std::function<void()> &invoke, int timeoutMs)
 {
     QEventLoop loop;
@@ -99,7 +99,7 @@ bool awaitPoll(OpenMVPluginIO *io, Signal signal, Callable onReply, const std::f
         got = true;
         loop.quit();
     });
-    QMetaObject::Connection c3 = QObject::connect(io, &OpenMVPluginIO::queueEmpty, &loop, [&queued, &loop] {
+    QMetaObject::Connection c3 = QObject::connect(io, &OMVSession::queueEmpty, &loop, [&queued, &loop] {
         if(!queued()) loop.quit();
     });
 
@@ -814,7 +814,7 @@ void OpenMVPlugin::registerMcpTools()
                     if(m_running)
                     {
                         m_iodevice->scriptStop();
-                        awaitSignal(m_iodevice, &OpenMVPluginIO::scriptStopDone, qMin(call.remainingMs(), 5000));
+                        awaitSignal(m_iodevice, &OMVSession::scriptStopDone, qMin(call.remainingMs(), 5000));
 
                         QElapsedTimer settle;
                         settle.start();
@@ -836,7 +836,7 @@ void OpenMVPlugin::registerMcpTools()
                     m_agentScriptName = args.value(QStringLiteral("name")).toString();
                     clearErrorMark();
                     m_iodevice->scriptExec(args.value(QStringLiteral("text")).toString().toUtf8());
-                    bool done = awaitSignal(m_iodevice, &OpenMVPluginIO::scriptExecDone, call.remainingMs());
+                    bool done = awaitSignal(m_iodevice, &OMVSession::scriptExecDone, call.remainingMs());
                     bool timedOut = m_iodevice->getTimeout();
 
                     QJsonObject out = outcome(call);
@@ -1591,8 +1591,8 @@ void OpenMVPlugin::registerMcpTools()
                 if(m_working) return errResult(QStringLiteral("busy"), QStringLiteral("The IDE is already performing a camera operation."));
 
                 QVariantMap info;
-                OpenMVPluginIO *io = m_iodevice;
-                const bool got = awaitPoll(io, &OpenMVPluginIO::systemInfo, [&info](const QVariantMap &m) { info = m; },
+                OMVSession *io = m_iodevice;
+                const bool got = awaitPoll(io, &OMVSession::systemInfo, [&info](const QVariantMap &m) { info = m; },
                                            [io] { return io->getSystemInfoQueued(); }, [io] { io->getSystemInfo(); },
                                            pollTimeout(params.argumentsAsObject()));
 
@@ -1621,8 +1621,8 @@ void OpenMVPlugin::registerMcpTools()
                 if(m_working) return errResult(QStringLiteral("busy"), QStringLiteral("The IDE is already performing a camera operation."));
 
                 QVariantList entries;
-                OpenMVPluginIO *io = m_iodevice;
-                const bool got = awaitPoll(io, &OpenMVPluginIO::memoryStats, [&entries](const QVariantList &l) { entries = l; },
+                OMVSession *io = m_iodevice;
+                const bool got = awaitPoll(io, &OMVSession::memoryStats, [&entries](const QVariantList &l) { entries = l; },
                                            [io] { return io->getMemoryStatsQueued(); }, [io] { io->getMemoryStats(); },
                                            pollTimeout(params.argumentsAsObject()));
 
@@ -1647,8 +1647,8 @@ void OpenMVPlugin::registerMcpTools()
 
                 QVariantMap host, device;
                 QVariantList channels;
-                OpenMVPluginIO *io = m_iodevice;
-                const bool got = awaitPoll(io, &OpenMVPluginIO::protocolStats,
+                OMVSession *io = m_iodevice;
+                const bool got = awaitPoll(io, &OMVSession::protocolStats,
                                            [&](const QVariantMap &h, const QVariantMap &d, const QVariantList &c) { host = h; device = d; channels = c; },
                                            [io] { return io->getProtocolStatsQueued(); }, [io] { io->getProtocolStats(); },
                                            pollTimeout(params.argumentsAsObject()));

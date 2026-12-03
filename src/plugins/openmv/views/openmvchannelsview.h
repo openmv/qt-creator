@@ -37,7 +37,7 @@
 // write back to the script, plus static rich text ("text"). The control
 // vocabulary matches the Settings Editor's element names where they exist
 // there ("label" keeps Studio's meaning: a name/value readout row).
-// Fed by OpenMVPluginIO::readChannels() polling while the view is visible;
+// Fed by OMVSession::readChannels() polling while the view is visible;
 // control changes are emitted through writeChannel() and the next render of
 // that channel is skipped so an in-flight pre-write read can't snap a
 // control back.

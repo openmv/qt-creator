@@ -33,7 +33,7 @@
 #include <coreplugin/icore.h>
 #include <utils/theme/theme.h>
 
-#include "omv_session.h"
+#include "openmvsession.h"
 #include "tools/videotools.h"
 
 #include "openmvtr.h"

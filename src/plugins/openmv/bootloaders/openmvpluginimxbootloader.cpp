@@ -264,7 +264,7 @@ void OpenMVPlugin::openmvIMXBootloader(const QString &forceFirmwarePath,
 
             QEventLoop loop;
 
-            connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+            connect(m_iodevice, &OMVSession::closeResponse,
                     &loop, &QEventLoop::quit);
 
             m_iodevice->sysReset(false);

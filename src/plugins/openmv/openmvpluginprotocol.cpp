@@ -507,7 +507,7 @@ void OpenMVPlugin::setSpacing()
     connect(box, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     vlayout->addWidget(box);
 
-    connect(m_iodevice, &OpenMVPluginIO::closeResponse, dialog, &QDialog::reject);
+    connect(m_iodevice, &OMVSession::closeResponse, dialog, &QDialog::reject);
     connect(dynamicFrameReadingBox, &QCheckBox::toggled, this, [this, frameDumpSpacingBox] (bool checked) {
         frameDumpSpacingBox->setDisabled(m_iodevice->v2ProtocolEnabled() && checked);
     });

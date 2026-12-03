@@ -97,8 +97,7 @@
 #include "views/openmvchannelsview.h"
 #include "views/openmvstatisticsview.h"
 #include "openmvmodelzoo.h"
-#include "omv_serial_thread.h"
-#include "omv_session.h"
+#include "openmvsession.h"
 #include "views/openmvpluginfb.h"
 #include "openmvprofile.h"
 #include "openmvromfs.h"
@@ -114,7 +113,6 @@
 #include "tools/imx.h"
 #include "tools/keypointseditor.h"
 #include "tools/loaderdialog.h"
-#include "omv_serial_port_info.h"
 #include "tools/picotool.h"
 #include "tools/settingseditor.h"
 #include "tools/wifidebug.h"
@@ -409,7 +407,7 @@ public:
     }
 };
 
-bool validPort(const QJsonDocument &settings, const QString &serialNumberFilter, const MyQSerialPortInfo &port);
+bool validPort(const QJsonDocument &settings, const QString &serialNumberFilter, const OMVSerialPortInfo &port);
 
 // IDE-local friendly name for a camera, keyed by its serial number (or, lacking one, its port name)
 // so a user can rename any camera and see that name instead of the serial port. Empty alias clears it.
@@ -742,8 +740,8 @@ private:
 
     QTemporaryDir m_tempDir;
 
-    OpenMVPluginSerialPort *m_ioport;
-    OpenMVPluginIO *m_iodevice;
+    OMVSerialThread *m_ioport;
+    OMVSession *m_iodevice;
 
     QElapsedTimer m_frameSizeDumpTimer;
     QElapsedTimer m_getScriptRunningTimer;

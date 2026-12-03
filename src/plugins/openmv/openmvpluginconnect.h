@@ -33,7 +33,7 @@
 
 #include <QtCore>
 
-#include "omv_serial_port_info.h"
+#include "openmvsession.h"
 #include "utils/qtcassert.h"
 
 #define CONNECT_END() \
@@ -72,7 +72,7 @@ do { \
 #define CLOSE_CONNECT_END() \
 do { \
     QEventLoop m_loop; \
-    connect(m_iodevice, &OpenMVPluginIO::closeResponse, &m_loop, &QEventLoop::quit); \
+    connect(m_iodevice, &OMVSession::closeResponse, &m_loop, &QEventLoop::quit); \
     m_iodevice->close(); \
     m_loop.exec(); \
     m_working = false; \
@@ -84,7 +84,7 @@ do { \
 #define CLOSE_RECONNECT_END() \
 do { \
     QEventLoop m_loop; \
-    connect(m_iodevice, &OpenMVPluginIO::closeResponse, &m_loop, &QEventLoop::quit); \
+    connect(m_iodevice, &OMVSession::closeResponse, &m_loop, &QEventLoop::quit); \
     m_iodevice->close(); \
     m_loop.exec(); \
     m_working = false; \
@@ -95,7 +95,7 @@ do { \
 #define CLOSE_RECONNECT_WAIT_END() \
 do { \
     QEventLoop m_loop; \
-    connect(m_iodevice, &OpenMVPluginIO::closeResponse, &m_loop, &QEventLoop::quit); \
+    connect(m_iodevice, &OMVSession::closeResponse, &m_loop, &QEventLoop::quit); \
     m_iodevice->close(); \
     m_loop.exec(); \
     m_working = false; \
@@ -106,7 +106,7 @@ do { \
 #define CLOSE_RECONNECT_AND_FORCEBOOTLOADER_END(forceFlashFSErase, previousMapping, romfsAccess) \
 do { \
     QEventLoop m_loop; \
-    connect(m_iodevice, &OpenMVPluginIO::closeResponse, &m_loop, &QEventLoop::quit); \
+    connect(m_iodevice, &OMVSession::closeResponse, &m_loop, &QEventLoop::quit); \
     m_iodevice->close(); \
     m_loop.exec(); \
     m_working = false; \
@@ -121,7 +121,7 @@ do { \
 namespace OpenMV {
 namespace Internal {
 
-bool validPort(const QJsonDocument &settings, const QString &serialNumberFilter, const MyQSerialPortInfo &port);
+bool validPort(const QJsonDocument &settings, const QString &serialNumberFilter, const OMVSerialPortInfo &port);
 
 } // namespace Internal
 } // namespace OpenMV

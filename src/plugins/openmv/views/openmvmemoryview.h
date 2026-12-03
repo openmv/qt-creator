@@ -31,7 +31,7 @@
 // Memory view for the histogram pane's view selector: one card per memory
 // pool (the MicroPython GC heap plus each UMA pool) with a rolling usage
 // graph, a peak marker, and used/free/persist/peak figures. Fed by
-// OpenMVPluginIO::memoryStats() polling (SYS_MEMORY, protocol >= 1.0.2);
+// OMVSession::memoryStats() polling (SYS_MEMORY, protocol >= 1.0.2);
 // an empty result means the connected camera does not support it.
 
 #ifndef OPENMVMEMORYVIEW_H

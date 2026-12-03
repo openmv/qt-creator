@@ -31,7 +31,7 @@
 // Statistics view for the histogram pane's view selector: the device's
 // protocol counters and per-channel event totals/rates (section order
 // mirrors OpenMV Studio's Statistics tab), plus the IDE's own transport
-// counters. Fed by OpenMVPluginIO::getProtocolStats() polling.
+// counters. Fed by OMVSession::getProtocolStats() polling.
 
 #ifndef OPENMVSTATISTICSVIEW_H
 #define OPENMVSTATISTICSVIEW_H

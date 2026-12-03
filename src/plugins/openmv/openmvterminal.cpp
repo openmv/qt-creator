@@ -31,7 +31,7 @@
 #include "openmvterminal.h"
 #include <coreplugin/icore.h>
 
-#include "omv_session.h"
+#include "openmvsession.h"
 
 #include "openmvtr.h"
 

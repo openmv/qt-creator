@@ -28,6 +28,7 @@ add_qtc_plugin(OpenMV
     openmvplugindoc.cpp
     openmveject.cpp openmveject.h
     openmvsharedaccess.cpp openmvsharedaccess.h
+    openmvsession.h
     views/openmvpluginfb.cpp views/openmvpluginfb.h
     openmvprofile.cpp openmvprofile.h
     openmvterminal.cpp openmvterminal.h

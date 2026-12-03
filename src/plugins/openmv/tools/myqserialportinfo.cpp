@@ -32,17 +32,17 @@
 
 #include <utils/qtcprocess.h>
 
-#include "omv_serial_port_info.h"
+#include "openmvsession.h"
 
 namespace OpenMV {
 namespace Internal {
 
 extern QMutex dfu_util_working;
 
-// MyQSerialPortInfo itself now lives in the openmv-qt library (src/session). What stays here are
+// OMVSerialPortInfo itself now lives in the openmv-qt library (src/session). What stays here are
 // the two parts of its Linux constructor that belong to the IDE: the dfu-util mutex it must not
 // work under, and running lsusb through Qt Creator's process runner. They're installed from a
-// static initializer, so they are in place before any MyQSerialPortInfo is constructed.
+// static initializer, so they are in place before any OMVSerialPortInfo is constructed.
 static QString runLsusb(quint16 vendorIdentifier, quint16 productIdentifier)
 {
         Utils::Process process;
@@ -64,9 +64,9 @@ static QString runLsusb(quint16 vendorIdentifier, quint16 productIdentifier)
         return QString();
 }
 
-static const struct MyQSerialPortInfoHooks
+static const struct OMVSerialPortInfoHooks
 {
-    MyQSerialPortInfoHooks() { MyQSerialPortInfo::setLinuxHooks(&dfu_util_working, runLsusb); }
+    OMVSerialPortInfoHooks() { OMVSerialPortInfo::setLinuxHooks(&dfu_util_working, runLsusb); }
 } myQSerialPortInfoHooks;
 
 } // namespace Internal

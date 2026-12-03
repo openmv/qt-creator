@@ -50,7 +50,7 @@ void OpenMVPlugin::openmvArduinoDFUBootloader(bool forceFlashFSErase,
     {
         QEventLoop loop;
 
-        connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+        connect(m_iodevice, &OMVSession::closeResponse,
                 &loop, &QEventLoop::quit);
 
         flushPortPath();

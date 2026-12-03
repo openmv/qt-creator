@@ -49,7 +49,7 @@ void OpenMVPlugin::openmvBossacBootloader(bool forceFlashFSErase,
     {
         QEventLoop loop;
 
-        connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+        connect(m_iodevice, &OMVSession::closeResponse,
                 &loop, &QEventLoop::quit);
 
         flushPortPath();
@@ -103,7 +103,7 @@ void OpenMVPlugin::openmvBossacBootloader(bool forceFlashFSErase,
     {
         for(QSerialPortInfo raw_port : QSerialPortInfo::availablePorts())
         {
-            MyQSerialPortInfo port(raw_port);
+            OMVSerialPortInfo port(raw_port);
 
             if(port.hasVendorIdentifier() && ((port.vendorIdentifier() == selectedDfuDeviceVidPidList.first().toInt(nullptr, 16)))
             && port.hasProductIdentifier() && ((port.productIdentifier() == selectedDfuDeviceVidPidList.last().toInt(nullptr, 16))))
@@ -137,7 +137,7 @@ void OpenMVPlugin::openmvBossacBootloader(bool forceFlashFSErase,
 
             for(QSerialPortInfo raw_port : QSerialPortInfo::availablePorts())
             {
-                MyQSerialPortInfo port(raw_port);
+                OMVSerialPortInfo port(raw_port);
 
                 if (port.hasVendorIdentifier() && port.hasProductIdentifier())
                 {
@@ -290,7 +290,7 @@ void OpenMVPlugin::openmvBossacBootloader(bool forceFlashFSErase,
 
         for(QSerialPortInfo raw_port : QSerialPortInfo::availablePorts())
         {
-            MyQSerialPortInfo port(raw_port);
+            OMVSerialPortInfo port(raw_port);
 
             if(port.hasVendorIdentifier() && ((port.vendorIdentifier() == dfuDeviceVidPidList.first().toInt(nullptr, 16)))
             && port.hasProductIdentifier() && ((port.productIdentifier() == dfuDeviceVidPidList.last().toInt(nullptr, 16))))

@@ -34,7 +34,7 @@
 #include <utils/hostosinfo.h>
 #include <utils/qtcprocess.h>
 
-#include "omv_serial_port_info.h"
+#include "openmvsession.h"
 
 #if defined(Q_OS_MAC)
 #include <CoreFoundation/CoreFoundation.h>
@@ -68,7 +68,7 @@ QString serialPortDriveSerialNumber(const QString &portName)
 //         if (match.hasMatch()) return match.captured(1);
 //     }
 // #elif (defined(Q_OS_LINUX) || defined(Q_OS_MAC))
-    MyQSerialPortInfo info = MyQSerialPortInfo(QSerialPortInfo(portName));
+    OMVSerialPortInfo info = OMVSerialPortInfo(QSerialPortInfo(portName));
     return info.serialNumber();
 // #endif
 

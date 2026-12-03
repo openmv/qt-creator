@@ -95,7 +95,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
                     int version2 = int(), *version2Ptr = &version2;
                     bool highspeed2 = bool(), *highspeed2Ptr = &highspeed2;
 
-                    QMetaObject::Connection conn = connect(m_ioport, &OpenMVPluginSerialPort::bootloaderStartResponse,
+                    QMetaObject::Connection conn = connect(m_ioport, &OMVSerialThread::bootloaderStartResponse,
                         this, [done2Ptr, loopExitPtr, version2Ptr, highspeed2Ptr] (bool done, int version, bool highspeed) {
                         *done2Ptr = done;
                         *loopExitPtr = true;
@@ -103,7 +103,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
                         *highspeed2Ptr = highspeed;
                     });
 
-                    QMetaObject::Connection conn2 = connect(m_ioport, &OpenMVPluginSerialPort::bootloaderStopResponse,
+                    QMetaObject::Connection conn2 = connect(m_ioport, &OMVSerialThread::bootloaderStopResponse,
                         this, [done2Ptr2] {
                         *done2Ptr2 = true;
                     });
@@ -122,17 +122,17 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
                     dialog.show();
 
                     connect(&dialog, &QProgressDialog::canceled,
-                            m_ioport, &OpenMVPluginSerialPort::bootloaderStop);
+                            m_ioport, &OMVSerialThread::bootloaderStop);
 
                     QEventLoop loop, loop0, loop1;
 
-                    connect(m_ioport, &OpenMVPluginSerialPort::bootloaderStartResponse,
+                    connect(m_ioport, &OMVSerialThread::bootloaderStartResponse,
                             &loop, &QEventLoop::quit);
 
-                    connect(m_ioport, &OpenMVPluginSerialPort::bootloaderStopResponse,
+                    connect(m_ioport, &OMVSerialThread::bootloaderStopResponse,
                             &loop0, &QEventLoop::quit);
 
-                    connect(m_ioport, &OpenMVPluginSerialPort::bootloaderResetResponse,
+                    connect(m_ioport, &OMVSerialThread::bootloaderResetResponse,
                             &loop1, &QEventLoop::quit);
 
                     m_ioport->bootloaderStart(selectedPort);
@@ -197,7 +197,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
 
                         QEventLoop loop2;
 
-                        connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+                        connect(m_iodevice, &OMVSession::closeResponse,
                                 &loop2, &QEventLoop::quit);
 
                         m_iodevice->bootloaderReset();
@@ -277,7 +277,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
                         int start2 = int(), *start2Ptr = &start2;
                         int last2 = int(), *last2Ptr = &last2;
 
-                        QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::bootloaderQueryDone,
+                        QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::bootloaderQueryDone,
                             this, [all_start2Ptr, start2Ptr, last2Ptr] (int all_start, int start, int last) {
                             *all_start2Ptr = all_start;
                             *start2Ptr = start;
@@ -286,7 +286,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
 
                         QEventLoop loop;
 
-                        connect(m_iodevice, &OpenMVPluginIO::bootloaderQueryDone,
+                        connect(m_iodevice, &OMVSession::bootloaderQueryDone,
                                 &loop, &QEventLoop::quit);
 
                         m_iodevice->bootloaderQuery();
@@ -311,7 +311,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
                         int *max_block2Ptr = &qspif_max_block;
                         int *block_size_in_bytes2Ptr = &qspif_block_size_in_bytes;
 
-                        QMetaObject::Connection conn = connect(m_iodevice, &OpenMVPluginIO::bootloaderQSPIFLayoutDone,
+                        QMetaObject::Connection conn = connect(m_iodevice, &OMVSession::bootloaderQSPIFLayoutDone,
                             this, [start_block2Ptr, max_block2Ptr, block_size_in_bytes2Ptr] (int start_block, int max_block, int block_size_in_bytes) {
                             *start_block2Ptr = start_block;
                             *max_block2Ptr = max_block;
@@ -320,7 +320,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
 
                         QEventLoop loop;
 
-                        connect(m_iodevice, &OpenMVPluginIO::bootloaderQSPIFLayoutDone,
+                        connect(m_iodevice, &OMVSession::bootloaderQSPIFLayoutDone,
                                 &loop, &QEventLoop::quit);
 
                         m_iodevice->bootloaderQSPIFLayout();
@@ -366,7 +366,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
                         bool ok2 = bool();
                         bool *ok2Ptr = &ok2;
 
-                        QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::bootloaderQSPIFEraseDone,
+                        QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::bootloaderQSPIFEraseDone,
                             this, [ok2Ptr] (bool ok) {
                             *ok2Ptr = ok;
                         });
@@ -375,12 +375,12 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
 
                         if(tryFastMode)
                         {
-                            connect(m_iodevice, &OpenMVPluginIO::queueEmpty,
+                            connect(m_iodevice, &OMVSession::queueEmpty,
                                     &loop0, &QEventLoop::quit);
                         }
                         else
                         {
-                            connect(m_iodevice, &OpenMVPluginIO::bootloaderQSPIFEraseDone,
+                            connect(m_iodevice, &OMVSession::bootloaderQSPIFEraseDone,
                                     &loop0, &QEventLoop::quit);
                         }
 
@@ -419,7 +419,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
                     bool ok2 = true;
                     bool *ok2Ptr = &ok2;
 
-                    QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::flashEraseDone,
+                    QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::flashEraseDone,
                         this, [ok2Ptr] (bool ok) {
                         *ok2Ptr = *ok2Ptr && ok;
                     });
@@ -432,12 +432,12 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
 
                             if(tryFastMode)
                             {
-                                connect(m_iodevice, &OpenMVPluginIO::queueEmpty,
+                                connect(m_iodevice, &OMVSession::queueEmpty,
                                         &loop0, &QEventLoop::quit);
                             }
                             else
                             {
-                                connect(m_iodevice, &OpenMVPluginIO::flashEraseDone,
+                                connect(m_iodevice, &OMVSession::flashEraseDone,
                                         &loop0, &QEventLoop::quit);
                             }
 
@@ -489,7 +489,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
                     bool ok2 = true;
                     bool *ok2Ptr = &ok2;
 
-                    QMetaObject::Connection conn2 = connect(m_iodevice, &OpenMVPluginIO::flashWriteDone,
+                    QMetaObject::Connection conn2 = connect(m_iodevice, &OMVSession::flashWriteDone,
                         this, [ok2Ptr] (bool ok) {
                         *ok2Ptr = *ok2Ptr && ok;
                     });
@@ -508,12 +508,12 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
 
                         if(tryFastMode)
                         {
-                            connect(m_iodevice, &OpenMVPluginIO::queueEmpty,
+                            connect(m_iodevice, &OMVSession::queueEmpty,
                                     &loop0, &QEventLoop::quit);
                         }
                         else
                         {
-                            connect(m_iodevice, &OpenMVPluginIO::flashWriteDone,
+                            connect(m_iodevice, &OMVSession::flashWriteDone,
                                     &loop0, &QEventLoop::quit);
                         }
 
@@ -571,7 +571,7 @@ void OpenMVPlugin::openmvInternalBootloader(const QString &forceFirmwarePath,
 
                     QEventLoop loop;
 
-                    connect(m_iodevice, &OpenMVPluginIO::closeResponse,
+                    connect(m_iodevice, &OMVSession::closeResponse,
                             &loop, &QEventLoop::quit);
 
                     m_iodevice->bootloaderReset();
