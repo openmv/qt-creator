@@ -33,7 +33,7 @@
 
 #include <QtCore>
 
-#include "myqserialportinfo.h"
+#include "omv_serial_port_info.h"
 #include "utils/qtcassert.h"
 
 #define CONNECT_END() \

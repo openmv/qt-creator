@@ -34,7 +34,7 @@
 // the call's structured error ledger plus whatever the tool reads back.
 
 #include "openmvplugin.h"
-#include "openmvpluginio.h"
+#include "omv_session.h"
 #include "openmvromfs.h"
 #include "openmvterminal.h"
 #include "views/openmvpluginfb.h"

@@ -74,7 +74,7 @@ add_qtc_plugin(OpenMV
 )
 
 # The OpenMV protocol and session libraries (github.com/openmv/openmv-qt), a submodule. The session
-# library holds the serial thread and I/O objects (openmvpluginserialport.h, openmvpluginio.h).
+# library holds the serial thread and I/O objects (omv_serial_thread.h, omv_session.h).
 add_subdirectory(openmv-qt)
 target_link_libraries(OpenMV PRIVATE OpenMVQt::openmv-qt OpenMVQt::session)
 

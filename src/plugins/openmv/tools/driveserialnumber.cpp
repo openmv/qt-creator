@@ -34,7 +34,7 @@
 #include <utils/hostosinfo.h>
 #include <utils/qtcprocess.h>
 
-#include "myqserialportinfo.h"
+#include "omv_serial_port_info.h"
 
 #if defined(Q_OS_MAC)
 #include <CoreFoundation/CoreFoundation.h>

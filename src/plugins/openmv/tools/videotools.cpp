@@ -40,7 +40,7 @@
 #include <utils/qtcprocess.h>
 #include <utils/theme/theme.h>
 
-#include "openmvpluginio.h"
+#include "omv_session.h"
 #include "loaderdialog.h"
 #include "openmvtr.h"
 
