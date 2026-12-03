@@ -80,8 +80,6 @@
 #define GIGA_TTR_1_PID          0x0266
 #define GIGA_TTR_2_PID          0x8066
 
-#define OPENMVCAM_BROADCAST_PORT 0xABD1
-
 // OSX will for sure send a zero length USB packet if you send a packet that's
 // a multiple of the end-point size. By not ever doing that you ensure that
 // the OpenMV Cam will not see a zero-length packet. Other operating systems

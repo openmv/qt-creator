@@ -306,13 +306,6 @@
 #define FPS_AVERAGE_BUFFER_DEPTH    100 // in samples
 #define WIFI_PORT_RETIRE            8 // in seconds (cams announce every 2s -> ~4 missed = retired)
 
-#define MDNS_MULTICAST_ADDRESS      "224.0.0.251"
-#define MDNS_PORT                   5353
-// Cams in wifi-debug mode advertise "omv-<usb-serial>.local". The serial is the cam's exact USB
-// serial-number string (baked into the cam's boot.py by the IDE); we parse it back out to suppress
-// the cam's now-dead USB debug port and to locate its USB disk by serial.
-#define MDNS_HOST_PREFIX            "omv-"
-#define MDNS_HOST_SUFFIX            ".local"
 
 #define ERROR_FILTER_MAX_SIZE       1000 // in chars
 #define FPS_TIMER_EXPIRATION_TIME   2000 // in milliseconds
@@ -575,7 +568,6 @@ private:
     void updateConnectIcon();
     // Parse the A records (hostname -> IPv4) out of a DNS/mDNS response datagram. Defined in
     // openmvpluginprotocol.cpp; used by the mDNS discovery listener.
-    static QList<QPair<QString, QHostAddress> > parseMdnsARecords(const QByteArray &data);
     bool getTheLatestDevelopmentFirmware(const QString &arch, QString *path, const QString &firmwareFileName, const QString &originalFirmwareFolder, const QString &customBundleDir = QString());
     // The "Install the Latest Development Release" options dialog, shared by the
     // OpenMV flow (changelogHtml = scraped release notes) and third-party boards

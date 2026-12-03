@@ -42,6 +42,7 @@
 
 #include "omv_debug.h"
 #include "omv_image.h"
+#include "omv_netdebug.h"
 #include "omv_transport.h"
 #include "openmvsharedaccess.h"
 
@@ -3581,75 +3582,33 @@ bool OpenMVPlugin::delayedInitialize()
         }
     }
 
-    // mDNS multicast listener: discover OpenMV cams advertising "openmv*.local" via an A record.
+    // Cameras set up for network debugging announce "omv-<usb-serial>.local" over mDNS every 2s.
     {
-        const quint16 mdnsPort = MDNS_PORT;
-        const QHostAddress mdnsGroup(QStringLiteral(MDNS_MULTICAST_ADDRESS));
+        omv::OMVNetworkDiscovery *discovery = new omv::OMVNetworkDiscovery(this);
 
-        QUdpSocket *mdnsSocket = new QUdpSocket(this);
+        connect(discovery, &omv::OMVNetworkDiscovery::cameraAnnounced, this, [this] (const omv::OMVNetworkCamera &camera) {
+            wifiPort_t wifiPort;
+            wifiPort.name = camera.name;                 // "omv-<serial>"
+            wifiPort.serialNumber = camera.serial;
+            wifiPort.addressAndPort = QStringLiteral("%1:%2").arg(camera.address.toString()).arg(camera.port);
+            wifiPort.time = QTime::currentTime();
 
-        if(mdnsSocket->bind(QHostAddress::AnyIPv4, mdnsPort, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint))
-        {
-            // Join the group on every up, multicast-capable, non-loopback interface.
-            for(const QNetworkInterface &iface : QNetworkInterface::allInterfaces())
+            const int existing = m_availableWifiPorts.indexOf(wifiPort);
+            if(existing < 0)
             {
-                const auto flags = iface.flags();
-                if(flags.testFlag(QNetworkInterface::IsUp) &&
-                   flags.testFlag(QNetworkInterface::IsRunning) &&
-                   flags.testFlag(QNetworkInterface::CanMulticast) &&
-                   !flags.testFlag(QNetworkInterface::IsLoopBack))
-                {
-                    mdnsSocket->joinMulticastGroup(mdnsGroup, iface);
-                }
+                m_availableWifiPorts.append(wifiPort);
+                updateConnectIcon();
             }
+            else
+            {
+                // Same camera re-announcing -- refresh the whole entry, not just the timestamp, so an
+                // address change (LAN <-> WiFi switch) takes effect on the first announcement from
+                // the new interface.
+                m_availableWifiPorts[existing] = wifiPort;
+            }
+        });
 
-            connect(mdnsSocket, &QUdpSocket::readyRead, this, [this, mdnsSocket] {
-                const quint16 deviceDebugPort = OPENMVCAM_BROADCAST_PORT;   // 0xABD1, the wifi-debug port
-                const QString hostPrefix = QStringLiteral(MDNS_HOST_PREFIX);
-                const QString hostSuffix = QStringLiteral(MDNS_HOST_SUFFIX);
-
-                while(mdnsSocket->hasPendingDatagrams())
-                {
-                    QByteArray data(mdnsSocket->pendingDatagramSize(), 0);
-                    mdnsSocket->readDatagram(data.data(), data.size());
-
-                    for(const QPair<QString, QHostAddress> &record : parseMdnsARecords(data))
-                    {
-                        const QString &host = record.first;
-
-                        if(!host.startsWith(hostPrefix, Qt::CaseInsensitive) ||
-                           !host.endsWith(hostSuffix, Qt::CaseInsensitive))
-                        {
-                            continue;
-                        }
-
-                        wifiPort_t wifiPort;
-                        wifiPort.name = host.chopped(hostSuffix.size());            // drop ".local" -> "omv-<serial>"
-                        wifiPort.serialNumber = wifiPort.name.mid(hostPrefix.size()); // strip "omv-" -> "<serial>"
-                        wifiPort.addressAndPort = QStringLiteral("%1:%2").arg(record.second.toString()).arg(deviceDebugPort);
-                        wifiPort.time = QTime::currentTime();
-
-                        const int existing = m_availableWifiPorts.indexOf(wifiPort);
-                        if(existing < 0)
-                        {
-                            m_availableWifiPorts.append(wifiPort);
-                            updateConnectIcon();
-                        }
-                        else
-                        {
-                            // Same camera re-announcing -- refresh the whole entry, not just the
-                            // timestamp, so an address change (LAN <-> WiFi switch) takes effect on
-                            // the first announcement from the new interface.
-                            m_availableWifiPorts[existing] = wifiPort;
-                        }
-                    }
-                }
-            });
-        }
-        else
-        {
-            delete mdnsSocket;
-        }
+        discovery->start();
     }
 
     m_hardwareMonitor = new HardwareMonitor(this);
