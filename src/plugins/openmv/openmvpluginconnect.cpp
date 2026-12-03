@@ -4168,6 +4168,9 @@ void OpenMVPlugin::connectClicked(bool forceBootloader,
             bool jpgCompress = settings->value(jpgKey, jpegPreferred).toBool();
             // FORCE PREFFERED ON CONNECT
             jpgCompress = jpegPreferred;
+            // A network link is far slower than USB, so start it in JPG mode; RAW stays one pick
+            // away in the mode combo.
+            jpgCompress = jpgCompress || isNetworkPort(selectedPort);
 
             // m_connected is still false here, so the combo's change handler
             // stays quiet; the explicit jpegEnable() below does the work.

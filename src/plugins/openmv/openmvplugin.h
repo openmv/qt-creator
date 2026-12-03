@@ -286,6 +286,12 @@
 #define OPENMV_FORCE_ROMFS_UPGRADE_MINOR 7
 #define OPENMV_FORCE_ROMFS_UPGRADE_PATCH 0
 
+// WiFi debugging needs schedule(kbd_intr, None) for Stop and protocol re-init for the network
+// transport -- both first released in this firmware.
+#define OPENMV_WIFI_DEBUG_ADDED_MAJOR 6
+#define OPENMV_WIFI_DEBUG_ADDED_MINOR 0
+#define OPENMV_WIFI_DEBUG_ADDED_PATCH 0
+
 #define FRAME_SIZE_DUMP_SPACING     5 // in ms
 #define GET_SCRIPT_RUNNING_SPACING  100 // in ms
 #define GET_TX_BUFFER_SPACING       5 // in ms
@@ -870,6 +876,13 @@ private:
     QToolButton *m_beginRecordingButton = Q_NULLPTR; // the Frame Buffer bar's Record / Stop (MCP clicks them)
     QToolButton *m_endRecordingButton = Q_NULLPTR;
     bool jpgCompressEnabled() const { return m_jpgCompress->currentData().toBool(); }
+    // Whether the connected camera's firmware can run the WiFi debugging boot.py.
+    bool wifiDebugSupported() const
+    {
+        return (m_major > OPENMV_WIFI_DEBUG_ADDED_MAJOR)
+            || ((m_major == OPENMV_WIFI_DEBUG_ADDED_MAJOR) && (m_minor > OPENMV_WIFI_DEBUG_ADDED_MINOR))
+            || ((m_major == OPENMV_WIFI_DEBUG_ADDED_MAJOR) && (m_minor == OPENMV_WIFI_DEBUG_ADDED_MINOR) && (m_patch >= OPENMV_WIFI_DEBUG_ADDED_PATCH));
+    }
     void setJpgCompressEnabled(bool enable) { m_jpgCompress->setCurrentIndex(enable ? 0 : 1); }
     // Actual format of the frames arriving from the camera (V2 protocol);
     // shown in the Frame Buffer label next to the resolution.

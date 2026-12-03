@@ -1223,10 +1223,11 @@ void OpenMVPlugin::extensionsInitialized()
     m_openDriveFolderAction->setEnabled(false);
     connect(m_openDriveFolderAction, &QAction::triggered, this, [this] {Core::FileUtils::showInGraphicalShell(Utils::FilePath::fromString(m_portPath).pathAppended(Utils::HostOsInfo::isWindowsHost() ? QStringLiteral("") : QStringLiteral(".openmv_disk"))); });
 
-    // WiFi Debugging: create or edit the on-cam boot.py that brings the network up on boot and bridges
-    // the debug protocol over UDP. Writes to the cam's USB drive, so it's gated like the other drive
-    // actions (enabled once a drive is found). It's created and added unconditionally (the gating
-    // references it), then hidden in viewer mode -- writing boot.py isn't a read-only viewer op.
+    // WiFi Debugging: create or edit the on-cam boot.py that brings the network up on boot and carries
+    // the debug protocol over TCP. Writes to the cam's USB drive, so it's gated like the other drive
+    // actions (enabled once a drive is found), and only for firmware that can run it. It's created
+    // and added unconditionally (the gating references it), then hidden in viewer mode -- writing
+    // boot.py isn't a read-only viewer op.
     m_editWifiDebugAction = new QAction(Tr::tr("Edit boot.py for WiFi Debugging"), this);
     m_editWifiDebugCommand = Core::ActionManager::registerAction(m_editWifiDebugAction, Utils::Id("OpenMV.EditWiFiDebugBootPy"));
     toolsMenu->addAction(m_editWifiDebugCommand);
@@ -1236,11 +1237,6 @@ void OpenMVPlugin::extensionsInitialized()
         editWifiDebugBootPy(m_portPath, m_portDriveSerialNumber,
             [this] (const QString &p, const QByteArray &d, QString *e) { return writeFileToDriveAndFlush(p, d, e); });
     });
-    // DISABLED: waiting on firmware that carries micropython PR 19467 (the one-arg
-    // schedule(kbd_intr) special case the agent's Stop path uses) and re-init support in
-    // omv_protocol_init(). Verified working on firmware with the PR cherry-picked;
-    // re-enable once released firmware carries them.
-    m_editWifiDebugAction->setVisible(false);
 
     m_saveAction = new QAction(Tr::tr("Save open script to OpenMV Cam (as main.py)"), this);
     m_saveCommand = Core::ActionManager::registerAction(m_saveAction, Utils::Id("OpenMV.Save"));
@@ -2309,7 +2305,7 @@ void OpenMVPlugin::extensionsInitialized()
         if(m_connected)
         {
             m_openDriveFolderAction->setEnabled(!m_portPath.isEmpty());
-            m_editWifiDebugAction->setEnabled(!m_portPath.isEmpty());
+            m_editWifiDebugAction->setEnabled((!m_portPath.isEmpty()) && wifiDebugSupported());
             m_saveAction->setEnabled((!m_portPath.isEmpty()) && (editor ? (editor->document() ? (!editor->document()->contents().isEmpty()) : false) : false));
             m_startAction->setEnabled((!m_running) && (m_viewerMode || (editor ? (editor->document() ? (!editor->document()->contents().isEmpty()) : false) : false)));
             m_startAction->setVisible(!m_running);
@@ -2349,7 +2345,7 @@ void OpenMVPlugin::extensionsInitialized()
         {
             Core::IEditor *editor = Core::EditorManager::currentEditor();
             m_openDriveFolderAction->setEnabled(!m_portPath.isEmpty());
-            m_editWifiDebugAction->setEnabled(!m_portPath.isEmpty());
+            m_editWifiDebugAction->setEnabled((!m_portPath.isEmpty()) && wifiDebugSupported());
             m_saveAction->setEnabled((!m_portPath.isEmpty()) && (editor ? (editor->document() ? (!editor->document()->contents().isEmpty()) : false) : false));
             m_startAction->setEnabled((!running) && (m_viewerMode || (editor ? (editor->document() ? (!editor->document()->contents().isEmpty()) : false) : false)));
             m_startAction->setVisible(!running);

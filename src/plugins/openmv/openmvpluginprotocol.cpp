@@ -440,7 +440,7 @@ void OpenMVPlugin::setPortPath(bool silent)
 
         Core::IEditor *editor = Core::EditorManager::currentEditor();
         m_openDriveFolderAction->setEnabled(!m_portPath.isEmpty());
-        m_editWifiDebugAction->setEnabled(!m_portPath.isEmpty());
+        m_editWifiDebugAction->setEnabled((!m_portPath.isEmpty()) && wifiDebugSupported());
         m_saveAction->setEnabled((!m_portPath.isEmpty()) && (editor ? (editor->document() ? (!editor->document()->contents().isEmpty()) : false) : false));
 
         m_frameBuffer->enableSaveTemplate(!m_portPath.isEmpty());
