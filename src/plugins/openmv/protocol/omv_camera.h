@@ -11,6 +11,7 @@
 #pragma once
 
 #include <QtCore/QByteArray>
+#include <QtCore/QPointer>
 #include <QtCore/QHash>
 #include <QtCore/QVariantMap>
 #include <QtCore/QString>
@@ -178,7 +179,7 @@ private:
     void resync(bool grace_timeout = true);
 
     // Bodies of readFrame()/readProfile(); the public wrappers absorb a second consecutive
-    // lost read (OMVPResyncException) because bulk reads over lossy UDP are best-effort.
+    // lost read (OMVPResyncException) because bulk reads are best-effort.
     bool readFrameInner(OMVFrame &outFrame);
     QVariantList readProfileInner();
 

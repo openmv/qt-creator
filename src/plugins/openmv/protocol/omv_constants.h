@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include <QtCore/QString>
+
 #include <cstdint>
 
 namespace omv {

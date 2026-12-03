@@ -202,23 +202,8 @@ QByteArray OMVCamera::sendCmdWaitResp(uint8_t opcode,
     try {
         transport->send_packet(opcode, channel, 0, data);
 
-        // Bulk-channel reads (stream frames, profiler dumps) are served zero-copy on the device
-        // (readp) and travel as UDP fragments that can drop. readp-ness isn't on the wire, but
-        // every readp channel is necessarily a LOCK channel (a raw pointer into a live buffer
-        // needs a locked snapshot), while the copying reads (stdout ringbuf) are not -- so LOCK
-        // identifies the UDP-routed reads. Once the transport has learned this link's
-        // inter-fragment gap, bound the wait with that adaptive window so a lost tail costs
-        // ~100ms instead of the full command timeout. Recovery is unchanged: a timeout still
-        // resyncs (below) and retries. Control reads (TCP, reliable) keep the default timeout.
-        // Plain map lookup -- getChannelId() could recurse via updateChannels().
-        qint64 timeout_override = -1;
-        if (opcode == OMVPOpcode::CHANNEL_READ &&
-            (channelsById.value(channel).flags & OMVPChannelFlags::LOCK)) {
-            timeout_override = transport->fragment_read_timeout_ms();
-        }
-
         QVariant resp = transport->recv_packet(false, opcode == OMVPOpcode::CHANNEL_SIZE,
-                                               timeout_override, int(opcode), int(channel));
+                                               -1, int(opcode), int(channel));
 
         if ((opcode == OMVPOpcode::CHANNEL_LOCK || opcode == OMVPOpcode::CHANNEL_UNLOCK) &&
             resp.canConvert<bool>()) {
@@ -1003,9 +988,9 @@ QVariantList OMVCamera::readProfile()
     /*
         Read profiler data from the profile channel
     */
-    // Best-effort like readFrame: profiler dumps also ride lossy UDP, so don't let a second
-    // consecutive lost read escape as an exception (the resync already repaired the link) --
-    // return no records this poll instead. See readFrame for the full rationale.
+    // Best-effort like readFrame: don't let a second consecutive lost read escape as an exception
+    // (the resync already repaired the link) -- return no records this poll instead. See
+    // readFrame for the full rationale.
     try {
         return readProfileInner();
     } catch (const OMVPResyncException &) {
@@ -1153,10 +1138,9 @@ bool OMVCamera::readFrame(OMVFrame &outFrame)
     /*
         Read stream buffer data with header at the beginning and convert to RGB888
     */
-    // Frame reads are best-effort: their data travels over lossy UDP, so under sustained loss
-    // both retryIfFailed attempts can lose their read and the second OMVPResyncException would
-    // escape -- where callers treat any exception as a dead connection and tear the camera
-    // down. By the time that exception reaches here the resync has already repaired the link
+    // Frame reads are best-effort: on a lossy link both retryIfFailed attempts can lose their
+    // read and the second OMVPResyncException would escape -- where callers treat any exception
+    // as a dead connection and tear the camera down. By the time that exception reaches here the resync has already repaired the link
     // (sequence counters realigned, channels unlocked), so a missing frame is not an error:
     // report "no frame this poll" and let the next poll proceed.
     try {

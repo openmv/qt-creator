@@ -96,28 +96,6 @@ void OMVTransport::update_caps(bool crc, bool seq, bool ack, qsizetype max_paylo
     pbuf.fill(char(0));
 }
 
-qint64 OMVTransport::fragment_read_timeout_ms() const
-{
-    // Need a settled estimate before shrinking the window below the default; one whole frame
-    // provides ~27 samples, so this activates after the first successful frame read.
-    if (frag_gap_samples < 8) {
-        return -1;
-    }
-
-    // The floor is a SAFETY bound, not a tuning knob: the timer restarts per fragment, so a
-    // timeout must mean "the pipe is empty" -- nothing further is in flight. If the window is
-    // inside the link's burst-delay range (Windows batches UDP delivery in tens-of-ms bursts),
-    // a false trigger fires with datagrams still arriving, and those stale packets poison the
-    // resync handshake (recv_packet returns the first completed packet as "the response" and
-    // merges orphaned fragments into it) -> garbage caps -> wedged connection. 25ms was tried
-    // and disconnected under load; 100ms holds. Don't lower without first making resync drain
-    // stale input.
-    const double kMarginMs = 50.0;   // absorbs one-off scheduler hiccups beyond the deviation term
-    const double kFloorMs = 100.0;   // must exceed the link's worst-case delivery-burst gap
-    const double window = frag_gap_srtt + 4.0 * frag_gap_var + kMarginMs;
-    return qint64(qBound(kFloorMs, window, timeout * 1000.0));
-}
-
 uint32_t OMVTransport::_crc(QByteArrayView data, int crc_size) const
 {
     /*
@@ -358,15 +336,24 @@ QVariant OMVTransport::recv_packet(bool poll_events, bool short_timeout, qint64 
                                              : qint64(timeout * 1000.0));
 
     while (timer.elapsed() < timeout_ms) {
-        serial->waitForReadyRead(1);
+        // Parse what is already buffered before waiting for more: a fragmented read arrives as a
+        // burst of packets, and waiting first -- even 1ms, which Windows rounds up to its ~15ms
+        // timer tick -- before each one would cost a timer tick per fragment.
+        Packet packet;
+        bool parsed = _process(packet);
 
-        if (serial->bytesAvailable() > 0) {
-            QByteArray data = serial->readAll();
-            buf.extend(data);
+        if (!parsed) {
+            serial->waitForReadyRead(1);
+
+            if (serial->bytesAvailable() > 0) {
+                QByteArray data = serial->readAll();
+                buf.extend(data);
+            }
+
+            parsed = _process(packet);
         }
 
-        Packet packet;
-        if (!_process(packet)) {
+        if (!parsed) {
             // Anytime we don't receive a valid packet send a keep alive byte to prevent stalls.
             // This is a Windows serial-driver workaround only: the read won't return until a write
             // happens. A reliable/network (TCP) transport has no such quirk, and the 0x00 byte would
@@ -496,22 +483,6 @@ QVariant OMVTransport::recv_packet(bool poll_events, bool short_timeout, qint64 
                     buf.consume(1);
                 }
                 continue;
-            }
-
-            // Sample the inter-fragment gap (timer restarted at the previous fragment; for the
-            // first fragment this is the request->first-data latency, which the window must also
-            // cover). Jacobson/Karels EWMA, same gains as TCP RTO.
-            {
-                const double sample = double(timer.elapsed());
-                if (!frag_gap_samples) {
-                    frag_gap_srtt = sample;
-                    frag_gap_var = sample / 2.0;
-                } else {
-                    const double err = sample - frag_gap_srtt;
-                    frag_gap_srtt += 0.125 * err;
-                    frag_gap_var += 0.25 * (qAbs(err) - frag_gap_var);
-                }
-                frag_gap_samples++;
             }
 
             timer.restart();

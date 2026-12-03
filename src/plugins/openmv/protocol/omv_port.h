@@ -11,7 +11,6 @@
 #include <QtCore/QIODevice>
 #include <QtNetwork/QHostAddress>
 #include <QtNetwork/QTcpSocket>
-#include <QtNetwork/QUdpSocket>
 #include <QtSerialPort/QSerialPort>
 #include <QtSerialPort/QSerialPortInfo>
 
@@ -37,11 +36,9 @@ public:
     virtual bool reliableTransport() { return true; }
     virtual bool fullDuplexTransport() { return true; }
 
-    // Largest protocol payload (bytes) this transport should put in a single packet. A byte-stream
-    // transport (serial) can use the full protocol buffer; a UDP datagram must fit inside one link
-    // frame (Ethernet/WiFi MTU) or a single lost IP fragment drops the whole datagram and multiplies
-    // loss. The on-wire packet adds the header + CRC on top of this; the construction seam caps the
-    // negotiated max_payload to it. Default is the protocol max (serial/unknown).
+    // Largest protocol payload (bytes) this transport should put in a single packet. The on-wire
+    // packet adds the header + CRC on top of this; the construction seam caps the negotiated
+    // max_payload to it. Default is the protocol max.
     virtual int maxPayload() { return 4096; }
 
     virtual void setReadBufferSize(qint64 size) = 0;
@@ -108,20 +105,16 @@ private:
     QSerialPort *m_serialPort;
 };
 
-// Hybrid network port. All protocol control traffic rides a reliable TCP connection; bulk camera
-// frame data is received over a UDP socket (wired in Phase 2). reliableTransport() is inherited from
-// OMVPort (true), so the OMVCamera construction seam keeps ACK off and leaves the hand-rolled
-// retransmit/resync machinery inert -- kernel TCP handles reliability.
+// Network port: the debug protocol over one TCP connection -- a slow but reliable, in-order byte
+// stream, like a USB cable. reliableTransport() is inherited from OMVPort (true), so the OMVCamera
+// construction seam keeps ACK off and leaves the hand-rolled retransmit/resync machinery inert --
+// kernel TCP handles reliability.
 class OMVNetworkPort : public OMVPort
 {
     Q_OBJECT
 public:
     explicit OMVNetworkPort(const QString &name, QObject *parent = nullptr);
     OMVPortType_t portType() override { return OMVPortType_Network; }
-    // Keep each frame packet within one un-fragmented UDP datagram. 1400 sits safely under the 1472
-    // theoretical max (1500 MTU - 20 IPv4 - 8 UDP), leaving headroom for VPN/PPPoE/tunnel overhead;
-    // the on-wire packet is this + header + CRC (~1414 bytes).
-    int maxPayload() override { return 1400; }
     int readTimeoutMs() override;
     int readStallTimeoutMs() override;
 
@@ -146,9 +139,7 @@ public:
     bool setDataTerminalReady(bool set) override;
     bool setRequestToSend(bool set) override;
 private:
-    QTcpSocket *m_tcpSocket;   // control plane (all traffic except frame-read responses)
-    QUdpSocket *m_udpSocket;   // data plane: inbound camera frame-read datagrams
-    QByteArray m_tcpBuf;       // holds a partial trailing TCP packet between reads (packet framing)
+    QTcpSocket *m_tcpSocket;
 };
 
 class OMVPortFactory
@@ -159,7 +150,7 @@ public:
             return new OMVSerialPort(name, parent);
         } else {
             // A name that isn't a serial port is a network entry ("name:ip:port") discovered via
-            // mDNS -- build the hybrid TCP-control / UDP-frame port.
+            // mDNS.
             return new OMVNetworkPort(name, parent);
         }
     }
