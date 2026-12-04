@@ -30,7 +30,7 @@ if omv.arch() in ("OPENMV AE3"):
     print("ToF self-test passed.")
 
 # WiFi Self Test
-if omv.arch() in ("OMVRT1060 32768 SDRAM", "OpenMV N6", "OPENMV AE3"):
+if omv.arch() in ("OMVRT1060 32768 SDRAM", "OpenMV N6", "OPENMV AE3", "OPENMV AE4"):
     print("Testing WiFi chip...")
     import network
     sta_if = network.WLAN(network.STA_IF)

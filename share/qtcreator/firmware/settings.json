@@ -1199,6 +1199,139 @@
             }
         },
         {
+            "hidden" : false,
+            "boardType" : "AE4",
+            "boardArchString" : "OPENMV AE4",
+            "boardDisplayName" : "OpenMV AE4",
+            "boardFirmwareFolder" : "OPENMV_AE4",
+            "highSpeed" : true,
+            "boardVidPid" : "37C5:16E4",
+            "boardPidMask" : "0xFFFF",
+            "boardSerialNumberInverseFilters" : [],
+            "defaultFirmwareName" : "firmware.lst",
+            "bootloaderVidPid" : "37C5:96E4",
+            "bootloaderType" : "openmv_dfu",
+            "bootloaderSettings" : {
+                "forceBootloaderDefaultSafe" : true,
+                "eraseCommands" : ["-a 5"],
+                "programCommands" : [
+                    {
+                        "cmd" : "-a 1",
+                        "path" : "OPENMV_AE4/firmware_M55_HP.bin"
+                    },
+                    {
+                        "cmd" : "-a 2",
+                        "path" : "OPENMV_AE4/firmware_M55_HE.bin"
+                    },
+                    {
+                        "cmd": "-a 3",
+                        "path" : "OPENMV_AE4/romfs1.img"
+                    },
+                    {
+                        "cmd": "-a 6",
+                        "path" : "OPENMV_AE4/romfs0.img"
+                    }
+                ],
+                "resetROMFSCommands" : [
+                    {
+                        "cmd": "-a 3",
+                        "path" : "OPENMV_AE4/romfs1.img"
+                    },
+                    {
+                        "cmd": "-a 6",
+                        "path" : "OPENMV_AE4/romfs0.img"
+                    }
+                ],
+                "binProgamCommands" : [
+                    {
+                        "cmd": "-a 1",
+                        "name": "firmware_M55_HP.bin",
+                        "size" : 3145728
+                    },
+                    {
+                        "cmd": "-a 2",
+                        "name": "firmware_M55_HE.bin",
+                        "size" : 1433600
+                    },
+                    {
+                        "cmd": "-a 3",
+                        "name": "romfs1.img",
+                        "size" : 1048576
+                    },
+                    {
+                        "cmd": "-a 6",
+                        "name": "romfs0.img",
+                        "size" : 58720256
+                    }
+                ]
+            },
+            "romfsConfig" : [
+                {
+                    "name" : "High Performance Core",
+                    "size" : 58720256,
+                    "index" : 0,
+                    "alignmentRules" : [
+                        {
+                            "extension" : "tflite",
+                            "alignment" : 16
+                        },
+                        {
+                            "extension" : "lite",
+                            "alignment" : 16
+                        },
+                        {
+                            "extension" : "bin",
+                            "alignment" : 16
+                        }
+                    ],
+                    "npuAcceleratorConfig": {
+                        "type" : "vela",
+                        "args" : [
+                            "--system-config RTSS_HG_SRAM_OSPI",
+                            "--accelerator-config ethos-u85-256",
+                            "--memory-mode Shared_Sram"
+                        ],
+                        "heapSize" : 2097152,
+                        "iniFilePath" : "OPENMV_AE4/vela.ini"
+                    }
+                },
+                {
+                    "name" : "High Efficiency Core",
+                    "size" : 1048576,
+                    "index" : 1,
+                    "alignmentRules" : [
+                        {
+                            "extension" : "tflite",
+                            "alignment" : 16
+                        },
+                        {
+                            "extension" : "lite",
+                            "alignment" : 16
+                        },
+                        {
+                            "extension" : "bin",
+                            "alignment" : 16
+                        }
+                    ],
+                    "npuAcceleratorConfig": {
+                        "type" : "vela",
+                        "args" : [
+                            "--system-config RTSS_HE_SRAM_MRAM",
+                            "--accelerator-config ethos-u55-128",
+                            "--memory-mode Shared_Sram"
+                        ],
+                        "heapSize" : 1048576,
+                        "iniFilePath" : "OPENMV_AE4/vela.ini"
+                    }
+                }
+            ],
+            "mpyConfig" : {
+                "args" : [
+                    "-march=armv7emdp"
+                ]
+            }
+        },
+        {
             "hidden" : true,
             "boardType" : "N6",
             "boardArchString" : "OpenMV N6",
